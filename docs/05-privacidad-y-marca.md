@@ -9,41 +9,37 @@ Esto es una guía práctica, no asesoría legal. Falta revisar la ley de datos d
 - El perfil empieza privado. La persona decide si lo publica.
 - En el ranking, cada persona elige entre su nombre, un alias o no aparecer. Al inicio **no aparece**; la web la invita a sumarse.
 - Cada persona puede descargar sus datos y borrar su cuenta.
-- Al borrar una cuenta se eliminan datos y fotos. Se conservan cifras sin nombre.
+- Al borrar una cuenta se eliminan sus datos, fotos y puntos. Los totales de los reportes bajan.
 
 El equipo sí ve la asistencia de todos en el reporte. El aviso de privacidad debe decirlo claramente al registrarse.
 
 ## Fotos
 
 - Antes de subir, un aviso breve: *"Las personas que salen están de acuerdo"*.
-- Publicar en la galería es una casilla aparte y empieza desmarcada.
+- Compartir en el muro es una elección obligatoria y sin respuesta marcada.
 - Cualquiera puede pedir que se quite una foto donde aparece.
-- Las fotos rechazadas se borran a los 30 días.
+- Una foto rechazada se borra al enviar otra o al borrar la cuenta. Falta el borrado automático a los 30 días.
 - No hay reconocimiento facial.
 - Si asisten menores de edad, hay que definir reglas antes de activar los retos con fotos.
 
 ## Marca AWS
 
-Según las [reglas de marca de AWS](https://aws.amazon.com/trademark-guidelines/), consultadas el 23 de diciembre de 2026:
+**Decisión (23 de diciembre de 2026):** el proyecto usa la marca AWS. Quien dirige el proyecto confirma que se puede, porque lo impulsa un AWS User Group oficial y participan Student Builder Groups.
 
-- No se puede poner "AWS" en el **nombre** del producto (punto 7).
-- No se puede usar "AWS" en el **dominio** ni en un subdominio (punto 11).
-- No se puede **imitar el aspecto** de sus webs: colores, letras o iconos (punto 10).
-- El logo necesita autorización y no se modifica (puntos 4 y 9).
-- Sí se puede mencionar AWS **en texto**, sin dar a entender que patrocina el proyecto (punto 13).
+Esto es una confirmación del equipo. En el repositorio no hay un documento de AWS que lo respalde; conviene guardar aquí el correo o la guía del programa.
 
-Un acuerdo escrito con AWS puede dar otros permisos. Si la comunidad es un User Group oficial, el camino es pedir a su contacto en AWS el **kit de marca vigente** y confirmar si vale para una web propia.
+### Cómo la usamos
 
-### Qué haremos
+- Logo oficial, sin cambiar forma ni proporciones, tomado del Community Day Kit.
+- Colores, tipografías y estilo del mismo kit.
+- El logo acompaña al nombre de la web. No se dice que sea un producto de AWS.
+- Los badges son dibujos propios. No copian los de certificación.
 
-1. Empezar con identidad propia: nombre, colores y badges originales.
-2. Preparar un lugar para el logo oficial, vacío hasta tener permiso.
-3. Con el kit autorizado, cambiar solo el archivo de tema.
-4. No crear badges parecidos a los de certificación de AWS.
+### Para tener presente
 
-No se encontró una guía pública que describa la "nueva marca", así que este documento no inventa sus colores ni sus letras.
+Las [reglas públicas de marca](https://aws.amazon.com/trademark-guidelines/) son las generales y las fija AWS. Piden no poner "AWS" en el nombre del producto ni en el dominio. Un acuerdo del programa puede permitir más; hay que comprobarlo **antes de comprar un dominio**.
 
 ## Material de las referencias
 
-- **Kit:** código con licencia MIT. La licencia no cubre las marcas.
-- **Kinua:** el README dice MIT, pero el repositorio no incluye el archivo `LICENSE`. Hay que pedir permiso a su autor para usar el nombre, el código o las llamas.
+- **Kit:** licencia MIT. Se conserva su aviso en `NOTICE.md`.
+- **Kinua:** código abierto de un compañero de la comunidad, según el equipo; su README dice MIT. Solo se tomaron ideas, no código ni imágenes. Le ayudaría añadir el archivo `LICENSE` que falta en su repositorio.

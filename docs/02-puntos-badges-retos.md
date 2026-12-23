@@ -1,13 +1,15 @@
 # 2. Puntos, badges y retos
 
-Los números son una propuesta inicial. El organizador los podrá cambiar.
+Los puntos por asistir están en `src/lib/juego.ts`. Los de cada reto los elige el organizador.
 
 ## Dos contadores
 
 - **Experiencia (XP):** todo lo ganado en el año. Nunca baja por canjear. Define el ranking y el nivel.
 - **Saldo:** lo disponible para swag. Baja al canjear.
 
-Motivo: con un solo contador, quien pide una polera cae en el ranking. Cada punto ganado suma en los dos.
+El saldo es **por comunidad**, porque cada una compra su swag. La XP es una sola.
+
+Motivo de separarlos: con un solo contador, quien pide una polera cae en el ranking. Cada punto ganado suma en los dos.
 
 ## Cómo se ganan
 
@@ -16,14 +18,14 @@ Motivo: con un solo contador, quien pide una polera cae en el ranking. Cada punt
 | Check-in en el evento | 50 | 1 por evento |
 | Asistir a una charla | 20 | 1 por charla |
 | Evaluar una charla | 10 | 1 por charla asistida |
-| Reto durante el evento | 10 a 30 | 60 por evento |
-| Reto después del evento | 20 a 50 | 100 por evento |
+| Reto en el evento | 1 a 30 | 60 por evento |
+| Reto desde casa | 1 a 20 | 40 al mes |
 | Ser voluntario | 80 | 1 por evento |
 | Dar una charla | 100 | 1 por charla |
 
 **Ejemplo:** una persona llega (50), asiste a 3 charlas (60), las evalúa (30) y hace retos hasta el límite (60). Total: **200 puntos**.
 
-Venir y participar pesa más que subir muchas fotos. Por eso los retos tienen límite.
+Desde casa se gana, pero poco: un mes entero de retos (40) vale menos que un check-in (50). Al llegar al límite, el reto se completa igual y cuenta para los badges.
 
 ## Niveles del año
 
@@ -43,19 +45,20 @@ Un badge reconoce un logro. No se compra ni se pierde. Se puede retirar solo si 
 
 **Asistencia**
 - *Primera vez*: primer check-in.
-- *Constante*: 3 eventos seguidos.
-- *Siempre presente*: todos los eventos del año, con un mínimo de 4.
+- *Constante*: 3 eventos seguidos de una comunidad.
+- *Cinco eventos* y *Diez eventos*: asistencias acumuladas.
+- *Explorador*: fue a eventos de 2 comunidades.
 - *Sello del evento*: uno distinto por evento, para coleccionar.
 
 **Participación**
 - *Buen oído*: evaluó 10 charlas.
 - *Reportero*: 5 fotos aprobadas.
-- *Más allá del evento*: 3 retos posteriores completados.
+- *Más allá del evento*: 3 retos desde casa completados.
 
 **Comunidad**
 - *Speaker*: dio una charla.
 - *Manos a la obra*: fue voluntario.
-- *Top 10 del año*: se entrega al cierre.
+- Los que cree cada comunidad, como *Top 10 del año*, se dan a mano.
 
 Los automáticos se dan al cumplir la condición. El organizador también puede dar uno a mano, y queda registrado quién lo hizo.
 
@@ -88,12 +91,21 @@ Conviene cerrarlos **7 días después** del evento, para que el interés no se e
 
 ### Camino de una foto
 
-1. La persona la sube y elige si puede salir en la galería.
+1. La persona la sube y elige si se comparte en el muro.
 2. Queda **en revisión**. Solo la ven esa persona y el equipo.
 3. El equipo la aprueba o la rechaza con un motivo.
 4. Si se aprueba, se suman los puntos. Si se rechaza, puede intentarlo otra vez antes del cierre.
 
-El permiso para la galería **no afecta los puntos**.
+Compartir **no cambia los puntos**.
+
+## El muro
+
+Muestra los retos cumplidos que sus autores quisieron compartir: foto, cómo lo hicieron y aplausos. Cada reto también enseña cómo lo resolvieron otras personas.
+
+- Solo lo ven personas con cuenta.
+- Los aplausos no dan puntos, para que no se pidan a cambio.
+- Los retos de código o pregunta no salen, porque revelarían la respuesta.
+- El autor o un organizador puede quitar una publicación cuando quiera.
 
 ## Swag
 

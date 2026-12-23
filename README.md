@@ -1,8 +1,29 @@
-# Kinua Local (nombre provisional)
+# Kinua (nombre provisional)
 
 Web para los eventos locales de la comunidad: registra quién asiste, da puntos y badges, propone retos con fotos y guarda la historia de cada persona durante todo el año.
 
-**Estado:** documentación. Todavía no hay código.
+**Estado:** primera versión funcionando, con datos de ejemplo. Lo que falta está en el [plan](docs/06-plan.md).
+
+## Usarla
+
+En la carpeta del proyecto, con Node 24 o superior:
+
+```bash
+npm ci --ignore-scripts
+git config core.hooksPath .githooks   # activa commitlint
+cp .env.example .env                  # puerto y dirección pública
+npm run build
+npm start
+```
+
+| Comando | Para qué |
+|---|---|
+| `npm run admin -- correo "Nombre"` | Crea un administrador y da su enlace de entrada |
+| `npm run demo` | Carga datos inventados |
+| `npm run check` | Tipos y pruebas de las reglas |
+| `npm run e2e` | Recorrido completo; antes, `npm run build` |
+
+Publicarla, copias de seguridad y arranque automático: [7. Operación](docs/07-operacion.md).
 
 ## La idea en una frase
 
@@ -17,7 +38,8 @@ Web para los eventos locales de la comunidad: registra quién asiste, da puntos 
 | [3. Pantallas](docs/03-pantallas.md) | Qué ve cada persona y con qué estilo |
 | [4. Datos y arquitectura](docs/04-datos-y-arquitectura.md) | Cómo se construye |
 | [5. Privacidad y marca](docs/05-privacidad-y-marca.md) | Fotos, datos personales y uso de la marca AWS |
-| [6. Plan](docs/06-plan.md) | En qué orden se hace y qué falta decidir |
+| [6. Plan](docs/06-plan.md) | Qué está hecho y qué falta |
+| [7. Operación](docs/07-operacion.md) | Publicar, respaldar y usar el día del evento |
 
 Diagramas: [recorrido del asistente](docs/recorrido.diagrama) y [arquitectura](docs/arquitectura.diagrama).
 

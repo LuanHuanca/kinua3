@@ -1,26 +1,123 @@
 {
   "titulo": "Recorrido del asistente",
   "zonas": [
-    { "texto": "Durante el evento", "col": 0, "fila": 0, "cols": 3, "filas": 2 },
-    { "texto": "Después del evento", "col": 0, "fila": 2, "cols": 3, "filas": 1 }
+    {
+      "texto": "Durante el evento",
+      "col": 0,
+      "fila": 0,
+      "cols": 3,
+      "filas": 2
+    },
+    {
+      "texto": "Todo el año",
+      "col": 0,
+      "fila": 2,
+      "cols": 3,
+      "filas": 1
+    }
   ],
   "nodos": [
-    { "id": "llega", "texto": "Check-in en puerta", "col": 0, "fila": 0, "color": "azul" },
-    { "id": "charla", "texto": "Escanea cada charla", "col": 1, "fila": 0, "color": "azul" },
-    { "id": "reto", "texto": "Reto con foto", "col": 2, "fila": 0, "color": "morado" },
-    { "id": "swag", "texto": "Canjea swag", "col": 0, "fila": 1, "color": "verde" },
-    { "id": "puntos", "texto": "Puntos y badges", "col": 1, "fila": 1, "color": "naranja" },
-    { "id": "revisa", "texto": "Equipo revisa", "col": 2, "fila": 1, "color": "gris" },
-    { "id": "perfil", "texto": "Perfil del año", "col": 1, "fila": 2, "color": "rosa" },
-    { "id": "extra", "texto": "Retos extra", "col": 2, "fila": 2, "color": "morado" }
+    {
+      "id": "llega",
+      "texto": "Check-in en puerta",
+      "col": 0,
+      "fila": 0,
+      "color": "azul"
+    },
+    {
+      "id": "charla",
+      "texto": "Escanea cada charla",
+      "col": 1,
+      "fila": 0,
+      "color": "azul"
+    },
+    {
+      "id": "reto",
+      "texto": "Reto con foto",
+      "col": 2,
+      "fila": 0,
+      "color": "morado"
+    },
+    {
+      "id": "swag",
+      "texto": "Canjea swag",
+      "col": 0,
+      "fila": 1,
+      "color": "verde"
+    },
+    {
+      "id": "puntos",
+      "texto": "Puntos y badges",
+      "col": 1,
+      "fila": 1,
+      "color": "naranja"
+    },
+    {
+      "id": "revisa",
+      "texto": "Equipo revisa",
+      "col": 2,
+      "fila": 1,
+      "color": "gris"
+    },
+    {
+      "id": "perfil",
+      "texto": "Perfil del año",
+      "col": 1,
+      "fila": 2,
+      "color": "rosa"
+    },
+    {
+      "id": "extra",
+      "texto": "Retos desde casa",
+      "col": 2,
+      "fila": 2,
+      "color": "morado"
+    },
+    {
+      "id": "muro",
+      "texto": "Muro",
+      "col": 0,
+      "fila": 2,
+      "color": "verde"
+    }
   ],
   "flechas": [
-    { "de": "llega", "a": "charla" },
-    { "de": "charla", "a": "puntos", "texto": "suma" },
-    { "de": "reto", "a": "revisa" },
-    { "de": "revisa", "a": "puntos", "texto": "aprueba" },
-    { "de": "puntos", "a": "swag", "texto": "saldo" },
-    { "de": "puntos", "a": "perfil", "texto": "historial" },
-    { "de": "extra", "a": "revisa" }
+    {
+      "de": "llega",
+      "a": "charla"
+    },
+    {
+      "de": "charla",
+      "a": "puntos",
+      "texto": "suma"
+    },
+    {
+      "de": "reto",
+      "a": "revisa"
+    },
+    {
+      "de": "revisa",
+      "a": "puntos",
+      "texto": "aprueba"
+    },
+    {
+      "de": "puntos",
+      "a": "swag",
+      "texto": "saldo"
+    },
+    {
+      "de": "puntos",
+      "a": "perfil",
+      "texto": "historial"
+    },
+    {
+      "de": "extra",
+      "a": "revisa"
+    },
+    {
+      "de": "perfil",
+      "a": "muro",
+      "texto": "comparte"
+    }
   ]
 }

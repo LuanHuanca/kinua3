@@ -32,14 +32,18 @@ El historial anual y los retos con fotos son lo que más hay que construir desde
 
 *Speaker* no es una cuenta especial: es un papel que alguien tuvo **en un evento**. La misma persona puede ser speaker en marzo y asistente en abril.
 
+## Para qué comunidades
+
+AWS User Groups y AWS Student Builder Groups de **Bolivia**, con unas 25 personas por evento. Cada comunidad tiene su equipo, sus eventos, su swag y su ranking; las personas usan una sola cuenta en todas. Más adelante puede extenderse a otros países: cada comunidad ya guarda su zona horaria.
+
 ## Primera versión
 
-1. Entrar con el correo y un código de 6 números, sin contraseña.
+1. Entrar con correo y contraseña.
 2. Perfil con foto, enlaces, badges y eventos asistidos.
 3. Crear eventos y charlas.
 4. Check-in en la puerta y asistencia a cada charla con QR.
 5. Puntos y badges automáticos.
-6. Retos con foto, con revisión del equipo.
+6. Retos en el evento y desde casa, con revisión del equipo y un muro de retos cumplidos.
 7. Ranking del evento y del año.
 8. Canje de swag con control de existencias.
 9. Reporte anual con descarga para Excel.
@@ -57,6 +61,6 @@ El historial anual y los retos con fotos son lo que más hay que construir desde
 Las metas son propuestas para ajustar después del primer evento:
 
 - 8 de cada 10 asistentes hacen check-in en la web.
-- Entrar por primera vez y marcar asistencia toma menos de un minuto.
+- Crear la cuenta y hacer check-in toma menos de un minuto.
 - 3 de cada 10 completan al menos un reto.
 - El equipo responde "¿quiénes fueron los 10 más participativos del año?" sin abrir una hoja de cálculo.
