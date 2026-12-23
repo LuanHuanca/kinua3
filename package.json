@@ -16,6 +16,7 @@
     "check": "npm run typecheck && npm test",
     "admin": "node scripts/crear-admin.ts",
     "copia": "node scripts/copia.mjs",
+    "prueba": "node scripts/usuarios-prueba.ts",
     "demo": "node scripts/demo.ts"
   },
   "dependencies": {
