@@ -29,7 +29,7 @@ La primera propuesta era PostgreSQL, S3 y SES. Para unas 25 personas por evento,
 | `next`, `react`, `react-dom` | La web |
 | `sharp` | Reducir fotos y borrar su ubicación |
 | `qrcode` | Dibujar los QR |
-| `@fontsource-variable/jetbrains-mono` | Letra del kit |
+| `@fontsource/ibm-plex-mono` y `-sans` | Tipografías |
 
 Versiones exactas, desde npm y sin ejecutar scripts de instalación.
 
@@ -40,7 +40,7 @@ src/lib/juego.ts      reglas: puntos, retos, badges, ranking y reporte
 src/lib/cuentas.ts    cuentas, sesiones y permisos
 src/lib/esquema.ts    tablas
 src/lib/acciones.ts   lo que hace cada botón
-src/lib/tema.ts       colores e iconos
+src/lib/tema.ts       colores y glifos
 src/app/              pantallas
 tests/                reglas y recorrido completo
 ```

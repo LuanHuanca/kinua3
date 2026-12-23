@@ -30,10 +30,15 @@ Esto es una confirmación del equipo. En el repositorio no hay un documento de A
 
 ### Cómo la usamos
 
-- Logo oficial, sin cambiar forma ni proporciones, tomado del Community Day Kit.
-- Colores, tipografías y estilo del mismo kit.
-- El logo acompaña al nombre de la web. No se dice que sea un producto de AWS.
-- Los badges son dibujos propios. No copian los de certificación.
+El kit es `AWS_Master_Deck.pptx` y las piezas de Builder Groups y Student Builder Groups, en `/srv/proyectos/marca`.
+
+- Fondo negro, líneas finas, esquinas rectas y títulos en monoespaciada.
+- Cinco colores vivos, siempre como bloque con texto o glifo negro encima.
+- Los doce glifos de la lámina 5 forman los badges, los sellos y la portada.
+- El perfil sigue la composición de las tarjetas de nombre.
+- El logo va siempre con su franja de cuadros y sin cambios.
+- Las letras del kit (Ember Modern) no venían incluidas. Se usa IBM Plex, libre y parecida.
+- El kit llama **Builder Groups** a los antiguos User Groups. La web usa ese nombre.
 
 ### Para tener presente
 
@@ -41,5 +46,5 @@ Las [reglas públicas de marca](https://aws.amazon.com/trademark-guidelines/) so
 
 ## Material de las referencias
 
-- **Kit:** licencia MIT. Se conserva su aviso en `NOTICE.md`.
+- **Community Day Kit:** solo se tomaron ideas del pasaporte. Su licencia es MIT.
 - **Kinua:** código abierto de un compañero de la comunidad, según el equipo; su README dice MIT. Solo se tomaron ideas, no código ni imágenes. Le ayudaría añadir el archivo `LICENSE` que falta en su repositorio.

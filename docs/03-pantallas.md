@@ -20,7 +20,7 @@ Los QR son enlaces: se leen con la **cámara normal del teléfono**, sin escáne
 
 ## Perfil
 
-Se inspira en el pasaporte del kit: tarjeta oscura, foto redonda, nombre muy grande y sellos. De arriba abajo:
+Une la idea del pasaporte del Community Day Kit con las tarjetas de nombre del kit de marca. De arriba abajo:
 
 1. Foto, nombre, ocupación y nivel.
 2. Tres cifras: eventos, XP del año y badges.
@@ -62,9 +62,4 @@ Responde a estas preguntas y se descarga en CSV, que se abre con Excel:
 
 ## Estilo visual
 
-- Fondo casi negro, texto claro y un color fuerte por evento.
-- Títulos grandes y badges con forma de sello, con dibujos propios.
-- Los colores están en `src/lib/tema.ts`, tomados del kit; la letra de los títulos también es la del kit.
-- Texto de 12 px como mínimo, botones de 44 px y contraste legible.
-
-Sobre el uso de la marca AWS: [Privacidad y marca](05-privacidad-y-marca.md).
+Sigue el kit de marca de AWS: ver [Privacidad y marca](05-privacidad-y-marca.md). Colores y glifos están en `src/lib/tema.ts`; el resto, en `src/app/globals.css`. Texto de 12 px como mínimo y botones de 44 px.
