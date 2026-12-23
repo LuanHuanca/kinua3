@@ -1,0 +1,7 @@
+{
+  "nombre": "Kinua",
+  "servicios": ["kinua.service"],
+  "puerto": 3443,
+  "salud": "http://127.0.0.1:3000/salud",
+  "uso": "/srv/proyectos/kinua3/datos/uso"
+}

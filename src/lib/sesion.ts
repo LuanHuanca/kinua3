@@ -1,11 +1,23 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { carpetaDatos } from "./db.ts";
 import { abrirSesion, cerrarSesion, comunidadesDe, DIAS_SESION, personaDeSesion, type Nivel, type Persona } from "./cuentas.ts";
 
 const NOMBRE = "kinua_sesion";
 
+/** El vigilante del servidor mira la fecha de este archivo para no apagarlo mientras alguien usa la web. */
+let ultimoUso = 0;
+function marcarUso() {
+  if (Date.now() - ultimoUso < 30_000) return;
+  ultimoUso = Date.now();
+  try { writeFileSync(join(carpetaDatos(), "uso"), ""); } catch { /* no es motivo para fallar */ }
+}
+
 export const yo = cache(async (): Promise<Persona | undefined> => {
+  marcarUso();
   const t = (await cookies()).get(NOMBRE)?.value;
   return t ? personaDeSesion(t) : undefined;
 });
