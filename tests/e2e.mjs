@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import sharp from "sharp";
 
 const dir = mkdtempSync(join(tmpdir(), "kinua-e2e-")), PUERTO = "3987", B = `http://127.0.0.1:${PUERTO}`;
-const env = { ...process.env, KINUA_DATOS: dir, PUERTO, URL_PUBLICA: "" };
+const env = { ...process.env, KINUA_DATOS: dir, PUERTO, ESCUCHA: "127.0.0.1", URL_PUBLICA: "" };
 execFileSync("node", ["scripts/demo.ts"], { env });
 const enlace = execFileSync("node", ["scripts/crear-admin.ts", "admin@ejemplo.test", "Admin Prueba"], { env }).toString().trim().split("\n").at(-1);
 const srv = spawn("node", ["scripts/iniciar.mjs"], { env, stdio: ["ignore", "ignore", "inherit"] });
