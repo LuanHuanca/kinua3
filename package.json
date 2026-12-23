@@ -15,6 +15,7 @@
     "e2e": "node tests/e2e.mjs",
     "check": "npm run typecheck && npm test",
     "admin": "node scripts/crear-admin.ts",
+    "copia": "node scripts/copia.mjs",
     "demo": "node scripts/demo.ts"
   },
   "dependencies": {

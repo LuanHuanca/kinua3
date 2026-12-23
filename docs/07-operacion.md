@@ -32,10 +32,10 @@ sudo systemctl restart kinua
 Todo está en `datos/`: la base y las fotos. Contiene datos personales y git la ignora. Copia segura con la web encendida, en la carpeta del proyecto:
 
 ```bash
-node -e 'new (require("node:sqlite").DatabaseSync)("datos/kinua.db").exec("VACUUM INTO \"datos/copia.db\"")'
+npm run copia
 ```
 
-Guarda `copia.db` y `datos/fotos` fuera del servidor. Borra la copia anterior antes de repetir.
+Crea `datos/copia-FECHA.db`. Guarda ese archivo y `datos/fotos` fuera del servidor.
 
 ## Antes del primer evento real
 
