@@ -1,6 +1,6 @@
 [Unit]
 Description=Kinua
-After=network-online.target
+After=network-online.target tailscaled.service
 
 [Service]
 User=agent
