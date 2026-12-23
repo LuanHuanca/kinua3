@@ -7,7 +7,7 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 const { carpetaFotos, ejecutar, una } = await import("../src/lib/db.ts");
 const { crearPersona } = await import("../src/lib/cuentas.ts");
 const j = await import("../src/lib/juego.ts");
-const { tema } = await import("../src/lib/tema.ts");
+const { COLORES, GLIFOS, tema } = await import("../src/lib/tema.ts");
 const { codigo, horaLocal, sumarMin } = await import("../src/lib/util.ts");
 if (una("SELECT 1 FROM comunidades WHERE ejemplo = 1")) { console.error("Ya hay datos de ejemplo."); process.exit(1); }
 
@@ -31,9 +31,9 @@ const charla = (e: number, t: string, p: string, ini: string) =>
   ejecutar("INSERT INTO charlas (evento_id,titulo,ponente,inicio,fin,qr) VALUES (?,?,?,?,?,?)", e, t, p, ini, sumarMin(ini, 45), codigo(6)).id;
 const pasados: [number, string, number, string, string[]][] = [
   [ug, "Serverless desde cero", -96, "naranja", ["Tu primera Lambda", "Eventos sin servidores"]],
-  [ug, "Noche de contenedores", -66, "cielo", ["De Docker a Fargate", "Costos sin sustos"]],
-  [sbg, "Primeros pasos en la nube", -40, "menta", ["¿Qué es la nube?", "Cuida tu cuenta gratuita"]],
-  [ug, "Datos e IA en la práctica", -12, "lavanda", ["Agentes que sí funcionan", "Tu lago de datos"]],
+  [ug, "Noche de contenedores", -66, "azul", ["De Docker a Fargate", "Costos sin sustos"]],
+  [sbg, "Primeros pasos en la nube", -40, "verde", ["¿Qué es la nube?", "Cuida tu cuenta gratuita"]],
+  [ug, "Datos e IA en la práctica", -12, "morado", ["Agentes que sí funcionan", "Tu lago de datos"]],
 ];
 const comentarios = ["Muy clara la demo.", "Me gustaría más tiempo para preguntas.", "Excelente ejemplo.", ""];
 let ultimo = 0;
@@ -52,10 +52,10 @@ pasados.forEach(([c, t, d, color, charlas], k) => {
   // Los puntos se fechan el día del evento, para que el reporte sea creíble.
   ejecutar("UPDATE movimientos SET dia = ? WHERE evento_id = ?", ini.slice(0, 10), e);
 });
-const hoy = evento(ug, "Meetup de fin de año", sumarMin(ahora, -30), "coral", "Evento de ejemplo abierto ahora, para probar el check-in y las charlas.");
+const hoy = evento(ug, "Meetup de fin de año", sumarMin(ahora, -30), "rosa", "Evento de ejemplo abierto ahora, para probar el check-in y las charlas.");
 charla(hoy, "Lo mejor del año en la nube", nombres[4]!, sumarMin(ahora, -10));
 charla(hoy, "Preguntas y pizza", "Toda la comunidad", sumarMin(ahora, 60));
-evento(sbg, "Taller: publica tu portafolio", dia(20, "15:00"), "lima", "Trae tu laptop. Evento de ejemplo.");
+evento(sbg, "Taller: publica tu portafolio", dia(20, "15:00"), "verde", "Trae tu laptop. Evento de ejemplo.");
 
 const reto = (c: number, ev: number | null, t: string, d: string, tipo: string, pts: number, momento: string, r = "") =>
   ejecutar("INSERT INTO retos (comunidad_id,evento_id,titulo,descripcion,tipo,respuesta,puntos,momento,abre,cierra) VALUES (?,?,?,?,?,?,?,?,?,?)", c, ev, t, d, tipo, r, pts, momento, dia(-13), dia(30)).id;
@@ -66,18 +66,19 @@ reto(sbg, null, "Repaso rápido", "¿Qué servicio de AWS guarda archivos como o
 reto(ug, hoy, "Código escondido", "Encuentra el código en la última diapositiva. En este ejemplo es NUBE.", "codigo", 10, "evento", "NUBE");
 
 async function dibujo(color: string, n: number) {
-  const [a, b, p] = tema(color), foto = `${randomBytes(16).toString("hex")}.webp`;
-  const s = Array.from({ length: 7 }, (_, i) => `<rect x="${(i * 170 + n * 60) % 1000}" y="${260 + ((i * 97 + n * 40) % 380)}" width="150" height="600" fill="${i % 2 ? p : b}"/>`).join("");
-  await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800"><rect width="1000" height="800" fill="${a}"/><circle cx="${250 + n * 90}" cy="190" r="110" fill="#000"/>${s}</svg>`)).webp().toFile(join(carpetaFotos(), foto));
+  const foto = `${randomBytes(16).toString("hex")}.webp`, cs = COLORES, gs = Object.values(GLIFOS);
+  const bloques = Array.from({ length: 20 }, (_, i) => ((i * 7 + n * 3) % 5 < 2 ? "" :
+    `<g transform="translate(${(i % 5) * 200} ${Math.floor(i / 5) * 200})"><rect width="200" height="200" fill="${tema(i % 3 ? cs[(i + n) % 5]! : color)}"/><path transform="scale(4.1667)" d="${gs[(i * 5 + n) % 12]}"/></g>`)).join("");
+  await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800"><rect width="1000" height="800" fill="#1f1f1f"/>${bloques}</svg>`)).webp().toFile(join(carpetaFotos(), foto));
   return foto;
 }
 const envios: [number, number, string, string | null][] = [
   [0, foto1, "Conocí a alguien que migra bases de datos. ¡Me explicó qué es una réplica!", "rosa"],
-  [2, foto2, "Mi rincón: una laptop, café y muchas notas.", "menta"],
+  [2, foto2, "Mi rincón: una laptop, café y muchas notas.", "verde"],
   [4, enlace, "Conté cómo bajé el costo de mi primera función.", null],
-  [5, foto1, "Resultó que estudiamos en la misma universidad.", "platano"],
-  [7, foto2, "Aprendo en la biblioteca, después de clases.", "cielo"],
-  [1, foto2, "Todavía sin segundo monitor.", "lavanda"],
+  [5, foto1, "Resultó que estudiamos en la misma universidad.", "naranja"],
+  [7, foto2, "Aprendo en la biblioteca, después de clases.", "azul"],
+  [1, foto2, "Todavía sin segundo monitor.", "morado"],
 ];
 for (const [n, [i, r, texto, color]] of envios.entries()) {
   try {

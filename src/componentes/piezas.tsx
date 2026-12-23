@@ -2,22 +2,30 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import type { Badge as TBadge, Evento, Reto } from "@/lib/juego";
 import { estadoReto } from "@/lib/juego";
-import { estiloTema, ICONOS, tema } from "@/lib/tema";
+import { COLORES, estiloTema, GLIFOS, tema, type Color, type NombreGlifo } from "@/lib/tema";
 import { fechaLarga, hora } from "@/lib/util";
 
 export function Avatar({ nombre, foto, lado = 44 }: { nombre: string; foto?: string | null; lado?: number }) {
   if (foto) return <img className="avatar" src={`/fotos/${foto}`} alt="" width={lado} height={lado} style={{ width: lado, height: lado }} />;
   const letras = nombre.split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
-  return <span className="avatar" aria-hidden="true" style={{ width: lado, height: lado, fontSize: lado * 0.36 }}>{letras}</span>;
+  return <span className="avatar" aria-hidden="true" style={{ width: lado, height: lado, fontSize: lado * 0.34 }}>{letras}</span>;
 }
 
+export const Glifo = ({ g, c }: { g: string; c: string }) =>
+  <span className="glifo" style={estiloTema(c)} aria-hidden="true"><svg viewBox="0 0 48 48"><path d={GLIFOS[g as NombreGlifo] ?? GLIFOS.c1} /></svg></span>;
+
+/** Bloques en escalera, como en las credenciales del kit. */
+export const Escalera = () =>
+  <div className="escalera" aria-hidden="true">{([["c3", "verde", 6, 1], ["c2", "azul", 5, 2], ["a2", "rosa", 6, 3], ["a1", "rosa", 3, 4], ["b1", "morado", 5, 4], ["b2", "verde", 6, 5], ["a3", "azul", 4, 5], ["c1", "naranja", 5, 6]] as const).map(([g, c, x, y]) => <div key={g} style={{ gridArea: `${y} / ${x}` }}><Glifo g={g} c={c} /></div>)}</div>;
+
+/** Un bloque grande con su glifo y dos pequeños en escalera. */
 export function DibujoBadge({ icono, color, ganado = true }: { icono: string; color: string; ganado?: boolean }) {
-  const [a, c, p] = ganado ? tema(color) : ["#252530", "#7e7e94", "#7e7e94"];
+  const n = COLORES.indexOf(color as Color), d = GLIFOS[icono as NombreGlifo] ?? GLIFOS.c1;
   return (
-    <svg viewBox="0 0 84 94" aria-hidden="true">
-      <path d="M42 2l38 22v46L42 92 4 70V24z" fill={ganado ? p : "#0a0a0f"} stroke={ganado ? c : "#3a3a4a"} strokeWidth="3" strokeDasharray={ganado ? undefined : "5 4"} />
-      <path d="M42 11l30 17.500v37L42 83 12 65.500v-37z" fill={a} />
-      <g transform="translate(20 25) scale(1.840)" fill="none" stroke={ganado ? "#000" : c} strokeWidth="1.600" strokeLinejoin="round" strokeLinecap="round"><path d={ICONOS[icono] ?? ICONOS.estrella} /></g>
+    <svg viewBox="0 0 96 96" aria-hidden="true">
+      {ganado ? <><rect y="24" width="72" height="72" fill={tema(color)} /><rect x="72" width="24" height="24" fill={tema(COLORES[(n + 2) % 5]!)} /><rect x="72" y="48" width="24" height="24" fill={tema(COLORES[(n + 3) % 5]!)} /></>
+        : <path d="M.5 24.500h71v71H.5zM72.500.5h23v23h-23zM72.500 48.500h23v23h-23z" fill="none" stroke="#4d4d4d" />}
+      <path transform="translate(0 24) scale(1.500)" d={d} fill={ganado ? "#000" : "#4d4d4d"} />
     </svg>
   );
 }

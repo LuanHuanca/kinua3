@@ -2,7 +2,8 @@ import { Formulario } from "./formulario";
 import { guardarEvento, guardarReto } from "@/lib/acciones";
 import type { Comunidad } from "@/lib/cuentas";
 import type { Evento, Reto } from "@/lib/juego";
-import { COLORES } from "@/lib/tema";
+import { Glifo } from "./piezas";
+import { COLORES, estiloTema, GLIFOS, type NombreGlifo } from "@/lib/tema";
 import { horaLocal, sumarMin } from "@/lib/util";
 
 export function ElegirComunidad({ lista }: { lista: Comunidad[] }) {
@@ -10,7 +11,9 @@ export function ElegirComunidad({ lista }: { lista: Comunidad[] }) {
   return <label>Comunidad<select name="comunidad" required>{lista.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>;
 }
 export const ElegirColor = ({ valor }: { valor?: string }) =>
-  <label>Color<select name="color" defaultValue={valor ?? "naranja"}>{COLORES.map((c) => <option key={c}>{c}</option>)}</select></label>;
+  <fieldset><legend>Color</legend><div className="muestras">{COLORES.map((c) => <label key={c} title={c}><input type="radio" name="color" value={c} aria-label={c} defaultChecked={c === (valor ?? "naranja")} /><span className="glifo" style={estiloTema(c)} /></label>)}</div></fieldset>;
+export const ElegirGlifo = () =>
+  <fieldset><legend>Glifo</legend><div className="muestras">{(Object.keys(GLIFOS) as NombreGlifo[]).map((g, i) => <label key={g}><input type="radio" name="icono" value={g} aria-label={`Glifo ${i + 1}`} defaultChecked={!i} /><Glifo g={g} c={COLORES[i % 5]!} /></label>)}</div></fieldset>;
 
 export function FormEvento({ e, comunidades = [] }: { e?: Evento; comunidades?: Comunidad[] }) {
   return (

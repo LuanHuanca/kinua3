@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { Avatar, Badge } from "./piezas";
+import { Firma } from "./firma";
+import { Avatar, Badge, Escalera, Glifo } from "./piezas";
 import type { Persona } from "@/lib/cuentas";
 import { todas } from "@/lib/db";
 import { badgesDe, nivelDe, xpDelAnio } from "@/lib/juego";
-import { estiloTema } from "@/lib/tema";
+import { estiloTema, GLIFOS } from "@/lib/tema";
 import { horaLocal } from "@/lib/util";
 
+const GLIFO_SELLO = Object.keys(GLIFOS);
 const REDES: Record<string, string> = { builder: "Builder Center", linkedin: "LinkedIn", github: "GitHub", web: "Web" };
 export function Pasaporte({ p, propio, children }: { p: Persona; propio: boolean; children?: React.ReactNode }) {
   const anio = horaLocal().slice(0, 4), xp = xpDelAnio(p.id, anio), badges = badgesDe(p.id);
@@ -16,19 +18,18 @@ export function Pasaporte({ p, propio, children }: { p: Persona; propio: boolean
   const ganados = badges.filter((b) => b.en), faltan = badges.filter((b) => !b.en);
   return (
     <>
-      <section className="pasaporte"><div>
-        <div className="aro"><Avatar nombre={p.nombre} foto={p.foto} lado={112} /></div>
-        <h1>{nombre}<span>{resto.join(" ")}</span></h1>
-        {p.ocupacion && <p className="tenue">{p.ocupacion}</p>}
-        <span className="chapa si">Nivel {nivelDe(xp).nombre}</span>
-        <div className="puntitos" />
+      <section className="credencial">
+        <Escalera />
+        <div className="datos"><Avatar nombre={p.nombre} foto={p.foto} lado={96} /><h1>{nombre}<span>{resto.join(" ")}</span></h1>{p.ocupacion && <p className="tenue">{p.ocupacion}</p>}</div>
+        <p className="nivel">Nivel {nivelDe(xp).nombre}</p>
         <dl className="cifras"><div><dt>Eventos</dt><dd>{eventos.length}</dd></div><div><dt>XP {anio}</dt><dd>{xp}</dd></div><div><dt>Badges</dt><dd>{ganados.length}</dd></div></dl>
-        {enlaces.length > 0 && <div className="fila" style={{ justifyContent: "center" }}>{enlaces.map(([k, v]) => <a key={k} className="boton segundo" href={v} target="_blank" rel="noreferrer nofollow">{REDES[k]}</a>)}</div>}
-        {children}
-      </div></section>
+        <div className="base"><Firma /><span>Kinua</span></div>
+      </section>
+      {enlaces.length > 0 && <div className="fila">{enlaces.map(([k, v]) => <a key={k} className="boton segundo" href={v} target="_blank" rel="noreferrer nofollow">{REDES[k]}</a>)}</div>}
+      {children}
       <section className="pila"><h2>Badges</h2>{ganados.length ? <ul className="badges">{ganados.map((b) => <Badge key={b.id} b={b} />)}</ul> : <p className="tenue">El primero llega con el primer check-in.</p>}
         {propio && faltan.length > 0 && <details><summary>Por conseguir ({faltan.length})</summary><ul className="badges">{faltan.map((b) => <Badge key={b.id} b={b} />)}</ul></details>}</section>
-      {eventos.length > 0 && <section className="pila"><h2>Sellos</h2><div className="sellos">{eventos.map((e) => <Link key={e.id} className="sello" href={`/eventos/${e.id}`} style={estiloTema(e.color)}>{e.titulo.length > 34 ? `${e.titulo.slice(0, 32)}…` : e.titulo}<br />{e.dia.split("-").reverse().join(".")}</Link>)}</div></section>}
+      {eventos.length > 0 && <section className="pila"><h2>Sellos</h2><div className="sellos">{eventos.map((e) => <Link key={e.id} className="sello" href={`/eventos/${e.id}`} style={estiloTema(e.color)}><Glifo g={GLIFO_SELLO[e.id % 12]!} c={e.color} /><b>{e.titulo.length > 34 ? `${e.titulo.slice(0, 32)}…` : e.titulo}</b>{e.dia.split("-").reverse().join(".")}</Link>)}</div></section>}
     </>
   );
 }

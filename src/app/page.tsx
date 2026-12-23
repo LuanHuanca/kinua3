@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DibujoBadge, TarjetaEvento, TarjetaReto, Vacio } from "@/componentes/piezas";
+import { Escalera, TarjetaEvento, TarjetaReto, Vacio } from "@/componentes/piezas";
 import { todas, una } from "@/lib/db";
 import { enCurso, estadoReto, eventosPublicados, nivelDe, PUNTOS, retosVisibles, saldos, xpDelAnio } from "@/lib/juego";
 import { yo } from "@/lib/sesion";
@@ -14,14 +14,13 @@ export default async function Inicio() {
   if (!p) return (
     <main className="pagina">
       <section className="pila">
-        <p className="rotulo">User Groups + Student Builder Groups</p>
+        <Escalera />
+        <p className="rotulo">Bolivia</p>
         <h1>Tu año en la comunidad, en un solo lugar</h1>
+        <p className="tenue">AWS Builder Groups (antes User Groups) y Student Builder Groups</p>
         <p>Asiste a los eventos, cumple retos y colecciona badges. Todo suma en un perfil que es tuyo.</p>
         <div className="fila"><Link className="boton" href="/registro">Crear mi cuenta</Link><Link className="boton segundo" href="/entrar">Ya tengo cuenta</Link></div>
       </section>
-      <div className="fila" style={{ justifyContent: "center" }} aria-hidden="true">
-        {([["cohete", "naranja"], ["fuego", "coral"], ["camara", "rosa"], ["microfono", "lavanda"]] as const).map(([i, c]) => <div key={i} style={{ width: 70 }}><DibujoBadge icono={i} color={c} /></div>)}
-      </div>
       <section className="pila"><h2>Próximos eventos</h2>{proximos.length ? <div className="dos">{proximos.slice(0, 4).map((e) => <TarjetaEvento key={e.id} e={e} />)}</div> : <Vacio>Todavía no hay eventos anunciados.</Vacio>}</section>
     </main>
   );

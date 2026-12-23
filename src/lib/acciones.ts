@@ -6,7 +6,7 @@ import * as j from "./juego.ts";
 import { ejecutar, todas, tx, una } from "./db.ts";
 import { borrarFoto, guardarFoto } from "./fotos.ts";
 import { exigirSesion, iniciarSesion, ip, origen, rutaInterna, terminarSesion } from "./sesion.ts";
-import { COLORES, ICONOS } from "./tema.ts";
+import { COLORES, GLIFOS } from "./tema.ts";
 import { Aviso, ahoraISO, codigo } from "./util.ts";
 
 export type Estado = { ok?: string; error?: string; enlace?: string } | null;
@@ -301,7 +301,7 @@ export async function crearBadge(_: Estado, f: FormData): Promise<Estado> {
     const comunidad = num(f, "comunidad");
     await equipo(comunidad, "organizar");
     const icono = txt(f, "icono"), color = txt(f, "color");
-    if (!Object.hasOwn(ICONOS, icono) || !(COLORES as string[]).includes(color)) throw new Aviso("Elige icono y color.");
+    if (!Object.hasOwn(GLIFOS, icono) || !(COLORES as string[]).includes(color)) throw new Aviso("Elige glifo y color.");
     ejecutar("INSERT INTO badges (clave,nombre,descripcion,icono,color,comunidad_id) VALUES (?,?,?,?,?,?)",
       `c${comunidad}-${codigo(8)}`, obligatorio(f, "nombre", "nombre", 30), obligatorio(f, "descripcion", "descripción", 120), icono, color, comunidad);
     return "Badge creado.";

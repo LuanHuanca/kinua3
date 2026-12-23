@@ -210,4 +210,11 @@ INSERT INTO badges (clave, nombre, descripcion, icono, color, orden) VALUES
   ('speaker','Speaker','Diste una charla','microfono','lavanda',9),
   ('manos-a-la-obra','Manos a la obra','Fuiste voluntario en un evento','corazon','menta',10);
 `,
+  // Marca de AWS_Master_Deck: cinco colores y doce glifos.
+  `
+UPDATE eventos SET color = CASE color WHEN 'lavanda' THEN 'morado' WHEN 'cielo' THEN 'azul' WHEN 'menta' THEN 'verde' WHEN 'lima' THEN 'verde' WHEN 'coral' THEN 'rosa' WHEN 'platano' THEN 'naranja' ELSE color END;
+UPDATE badges SET
+  color = CASE color WHEN 'lavanda' THEN 'morado' WHEN 'cielo' THEN 'azul' WHEN 'menta' THEN 'verde' WHEN 'lima' THEN 'verde' WHEN 'coral' THEN 'rosa' WHEN 'platano' THEN 'naranja' ELSE color END,
+  icono = CASE icono WHEN 'cohete' THEN 'c1' WHEN 'fuego' THEN 'a1' WHEN 'estrella' THEN 'd1' WHEN 'trofeo' THEN 'd3' WHEN 'mapa' THEN 'c2' WHEN 'charla' THEN 'b2' WHEN 'camara' THEN 'a3' WHEN 'rayo' THEN 'd2' WHEN 'microfono' THEN 'b1' WHEN 'corazon' THEN 'c3' WHEN 'nube' THEN 'a2' ELSE 'b3' END;
+`,
 ];

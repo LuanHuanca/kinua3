@@ -11,7 +11,7 @@ const ahora = horaLocal(), fin = sumarMin(ahora, 7 * 1440), inicio = sumarMin(ah
 let e = una<{ id: number }>("SELECT id FROM eventos WHERE titulo = 'Evento de prueba' AND comunidad_id = ?", c.id);
 if (e) ejecutar("UPDATE eventos SET inicio = ?, fin = ?, publicado = 1 WHERE id = ?", inicio, fin, e.id);
 else {
-  e = { id: ejecutar("INSERT INTO eventos (comunidad_id,titulo,descripcion,lugar,inicio,fin,color,publicado) VALUES (?,'Evento de prueba','Abierto 7 días para probar el check-in, las charlas y los retos.','Lugar de ejemplo',?,?,'lavanda',1)", c.id, inicio, fin).id };
+  e = { id: ejecutar("INSERT INTO eventos (comunidad_id,titulo,descripcion,lugar,inicio,fin,color,publicado) VALUES (?,'Evento de prueba','Abierto 7 días para probar el check-in, las charlas y los retos.','Lugar de ejemplo',?,?,'morado',1)", c.id, inicio, fin).id };
   ejecutar("INSERT INTO retos (comunidad_id,evento_id,titulo,descripcion,tipo,puntos,momento,abre,cierra) VALUES (?,?,'Foto del evento','Sube una foto de cómo vives el evento.','foto',20,'evento',?,?)", c.id, e.id, inicio, fin);
 }
 ejecutar("UPDATE retos SET cierra = ? WHERE evento_id = ?", fin, e.id);

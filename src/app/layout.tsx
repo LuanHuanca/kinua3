@@ -1,7 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/ibm-plex-sans/latin-400.css";
+import "@fontsource/ibm-plex-sans/latin-600.css";
 import "./globals.css";
+import { Firma } from "@/componentes/firma";
 import { Menu } from "@/componentes/menu";
 import { comunidadesDe } from "@/lib/cuentas";
 import { yo } from "@/lib/sesion";
@@ -17,14 +21,14 @@ export default async function Layout({ children }: { children: React.ReactNode }
       <body>
         <header className="barra"><div>
           <Link className="marca" href="/">
-            <img src="/marca/aws-logo.svg" alt="AWS" width={50} height={30} />
-            <span><b>Kinua</b><small>Comunidades Bolivia</small></span>
+            <Firma />
+            <b>Kinua</b>
           </Link>
           {equipo ? <Link className="boton segundo" href="/equipo">Equipo</Link> : !p && <Link className="boton" href="/entrar">Entrar</Link>}
         </div></header>
         {children}
         <footer className="pie">
-          <p>Hecho por la comunidad, para la comunidad.</p>
+          <Firma /><p>Hecho por la comunidad, para la comunidad.</p>
           <p><Link href="/privacidad">Privacidad</Link> · <Link href="/eventos">Eventos</Link></p>
         </footer>
         {p && <Menu />}
