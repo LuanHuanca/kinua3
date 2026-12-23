@@ -11,13 +11,13 @@
 
 | Fase | Qué incluye | Qué hace falta |
 |---|---|---|
-| A. Ensayo | Probar con 3 o 4 personas en sus teléfonos | Abrir el puerto |
-| B. Dirección segura | Dominio y HTTPS | Elegir dominio |
+| A. Ensayo | Probar con 3 o 4 personas en sus teléfonos | Que estén en la red Tailscale |
+| B. Acceso al evento | HTTPS y entrada sin Tailscale | Activar HTTPS y elegir puerto de Funnel |
 | C. Meetup | Traer listas de eventos pasados | Una lista exportada |
 | D. Correo | Recuperar contraseña y avisar de retos aprobados | Servicio de correo |
 | E. Mejoras | QR que cambia, unir cuentas duplicadas y corregir check-ins | Lo aprendido en el primer evento |
 
-**No usarla en un evento real antes de la fase B.** Sin HTTPS, las contraseñas viajan sin protección.
+**No usarla en un evento real antes de la fase B.** Hoy solo entra quien está en la red Tailscale.
 
 ## Decisiones tomadas
 
@@ -29,7 +29,7 @@
 
 ## Decisiones pendientes
 
-- Nombre definitivo y dominio.
+- Nombre definitivo.
 - Si el saldo caduca. Hoy no caduca.
 - Reglas para menores de edad, si asisten.
 - Ley de datos de Bolivia: revisar el aviso de privacidad.
