@@ -1,0 +1,23 @@
+import Link from "next/link";
+import { ElegirComunidad } from "@/componentes/equipo";
+import { Formulario } from "@/componentes/formulario";
+import { Vacio } from "@/componentes/piezas";
+import { guardarArticulo } from "@/lib/acciones";
+import { todas } from "@/lib/db";
+import { exigirEquipo } from "@/lib/sesion";
+export const metadata = { title: "Swag del equipo" };
+type Art = { id: number; nombre: string; costo: number; existencias: number };
+const Campos = ({ a }: { a?: Art }) => <><label>Nombre<input name="nombre" required maxLength={80} defaultValue={a?.nombre} /></label><div className="dos"><label>Costo en puntos<input type="number" name="costo" min={1} required defaultValue={a?.costo} /></label><label>Unidades<input type="number" name="existencias" min={0} required defaultValue={a?.existencias} /></label></div></>;
+export default async function SwagEquipo() {
+  const { comunidades } = await exigirEquipo("organizar");
+  const ids = JSON.stringify(comunidades.map((c) => c.id));
+  const arts = todas<Art & { comunidad: string; entregados: number }>("SELECT a.*, c.nombre comunidad, (SELECT count(*) FROM canjes WHERE articulo_id = a.id) entregados FROM articulos a JOIN comunidades c ON c.id = a.comunidad_id WHERE c.id IN (SELECT value FROM json_each(?)) ORDER BY c.nombre, a.costo", ids);
+  return (
+    <main className="pagina">
+      <section className="pila"><p><Link href="/equipo">← Equipo</Link></p><h1>Swag</h1><p>Para entregar, escanea el QR de la persona con tu cámara.</p></section>
+      <details className="caja" open={!arts.length}><summary>Agregar artículo</summary><Formulario accion={guardarArticulo} boton="Agregar" limpiar><ElegirComunidad lista={comunidades} /><Campos /></Formulario></details>
+      {!arts.length && <Vacio>Todavía no hay artículos.</Vacio>}
+      <div className="dos">{arts.map((a) => <article className="caja" key={a.id}><h3>{a.nombre}</h3><p>{a.costo} puntos · quedan {a.existencias} · {a.entregados} entregados</p><p className="tenue">{a.comunidad}</p><details><summary>Editar</summary><Formulario accion={guardarArticulo} boton="Guardar"><input type="hidden" name="id" value={a.id} /><Campos a={a} /></Formulario></details></article>)}</div>
+    </main>
+  );
+}
