@@ -1,0 +1,8 @@
+{
+  "nombre": "Kinua",
+  "inicio": ["node", "scripts/iniciar.mjs"],
+  "puerto": 3000,
+  "salud": "/salud",
+  "escribe": ["datos", ".next"],
+  "uso": "datos/uso"
+}
