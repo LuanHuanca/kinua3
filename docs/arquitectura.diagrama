@@ -1,0 +1,19 @@
+{
+  "titulo": "Arquitectura propuesta",
+  "zonas": [{ "texto": "Servicios", "col": 0, "fila": 2, "cols": 3, "filas": 1 }],
+  "nodos": [
+    { "id": "asistente", "texto": "Teléfono del asistente", "col": 0, "fila": 0, "color": "azul" },
+    { "id": "equipo", "texto": "Panel del equipo", "col": 2, "fila": 0, "color": "morado" },
+    { "id": "web", "texto": "Web Next.js", "col": 1, "fila": 1, "color": "naranja" },
+    { "id": "fotos", "texto": "Fotos en S3", "col": 0, "fila": 2, "color": "verde" },
+    { "id": "base", "texto": "PostgreSQL", "col": 1, "fila": 2, "color": "verde" },
+    { "id": "correo", "texto": "Correo SES", "col": 2, "fila": 2, "color": "verde" }
+  ],
+  "flechas": [
+    { "de": "asistente", "a": "web" },
+    { "de": "equipo", "a": "web" },
+    { "de": "web", "a": "fotos", "texto": "guarda" },
+    { "de": "web", "a": "base", "texto": "consulta" },
+    { "de": "web", "a": "correo", "texto": "envía código" }
+  ]
+}

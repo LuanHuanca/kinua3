@@ -1,0 +1,15 @@
+# Copias de consulta de otros repositorios
+referencias/
+
+# Secretos
+.env
+.env.*
+!.env.example
+
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Base de datos y fotos: datos personales
+datos/
