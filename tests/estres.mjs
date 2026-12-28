@@ -26,8 +26,8 @@ try {
   await admin.hacer("/equipo/swag", "Agregar", { comunidad: String(c), nombre: "Sticker Estrés", costo: "50", existencias: "5" });
   const art = (await uno("SELECT id FROM articulos WHERE nombre='Sticker Estrés'")).id;
 
-  // 1. Todos se registran a la vez, cada uno con su red
-  const gente = Array.from({ length: GENTE }, (_, i) => new Cliente(`10.0.${i >> 8}.${i & 255}`));
+  // 1. Todos se registran a la vez, desde la misma wifi
+  const gente = Array.from({ length: GENTE }, () => new Cliente("10.0.0.1"));
   let a = performance.now();
   await aLaVez(gente, 25, (g, i) => medir(t.registro, async () => {
     const x = await g.hacer("/registro", "Crear cuenta", { nombre: `Persona ${i}`, correo: `p${i}@estres.test`, clave: "clave-larga-1", acepto: "on", ranking: "on" });

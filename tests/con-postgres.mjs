@@ -17,7 +17,7 @@ const en = async (dir, ...sql) => {
 let codigo = 1;
 await en(servidor, `CREATE DATABASE ${nombre}`);
 try {
-  await en(url.href, ...readdirSync("migrations").filter((f) => f.endsWith(".sql")).sort().map((f) => readFileSync(`migrations/${f}`, "utf8")));
+  await en(url.href, ...readdirSync("migrations").filter((f) => f.endsWith(".sql") && !f.endsWith("_admin_inicial.sql")).sort().map((f) => readFileSync(`migrations/${f}`, "utf8")));
   const h = spawn(process.execPath, orden, { stdio: "inherit", env: { ...process.env, KINUA_PG: url.href } });
   codigo = await new Promise((r) => h.once("exit", (c) => r(c ?? 1)));
 } finally {
