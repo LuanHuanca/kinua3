@@ -12,7 +12,7 @@ next-env.d.ts
 *.tsbuildinfo
 
 # Base de datos y fotos: datos personales
-datos/
+/datos/
 
 # Amplify: lo que genera la compilación y el estado local
 .amplify/
