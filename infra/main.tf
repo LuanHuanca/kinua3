@@ -158,6 +158,9 @@ resource "awscc_amplifygen3_integration_configuration" "fotos" {
   resource_configuration = {
     s3 = { bucket_arn = aws_s3_bucket.fotos.arn }
   }
+
+  # Amplify comprueba el S3 con su rol AmplifyGen3ServiceRole: primero la aplicación.
+  depends_on = [awscc_amplifygen3_app.kinua]
 }
 
 # Da a la web BUCKET_NAME y BUCKET_REGION.
