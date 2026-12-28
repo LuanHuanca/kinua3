@@ -9,10 +9,12 @@ const cabeceras = [
 
 const config: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["sharp"],
+  // Queda escrito en la compilación: la web sabe que no puede guardar nada en disco.
+  env: { KINUA_NUBE: process.env.KINUA_NUBE ?? "" },
+  serverExternalPackages: ["sharp", "pg", "@aws-amplifygen3/db-js", "@aws-sdk/client-s3"],
   turbopack: { root: import.meta.dirname },
   // Las fotos de los retos llegan por acciones de servidor.
-  experimental: { serverActions: { bodySizeLimit: "13mb" } },
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   headers: async () => [{ source: "/(.*)", headers: cabeceras }],
 };
 

@@ -13,3 +13,8 @@ next-env.d.ts
 
 # Base de datos y fotos: datos personales
 datos/
+
+# Amplify: lo que genera la compilación y el estado local
+.amplify/
+.secrets/
+amplify.local.json

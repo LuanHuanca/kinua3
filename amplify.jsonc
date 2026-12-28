@@ -1,0 +1,19 @@
+{
+  "name": "kinua",
+  "deploy": {
+    // Sin scripts de instalación y con las versiones exactas del lockfile.
+    "install": "npm ci --ignore-scripts",
+    "build": "npm run build:amplify",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    // Los máximos del plan gratuito.
+    "database": { "maxBackendCapacityUnits": 1, "backupRetentionDays": 1 },
+    // Kinua tiene sus propias cuentas: se cierra el registro que trae Amplify.
+    "auth": { "appName": "Kinua", "emailAndPassword": { "enabled": false } }
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}
