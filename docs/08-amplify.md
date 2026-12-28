@@ -22,7 +22,7 @@ Conviene crear antes una alerta de gasto en AWS Budgets.
 Terraform crea lo necesario con los archivos de `infra/`: el S3, dos permisos (producción y pruebas), la aplicación con su base y la conexión entre ellas. Lo ejecuta una persona con permisos de administración en la cuenta de AWS.
 
 1. **Sube el código.** En el panel: Proyectos → Cambios → Subir.
-2. **Da acceso a GitHub.** Consola de Amplify → Deploy from GitHub → instala la aplicación de GitHub de Amplify solo para `kinua3`. Para ahí: no crees la aplicación, la crea Terraform.
+2. **Da acceso a GitHub.** Abre la [página de conexión de Amplify](https://us-east-1.console.aws.amazon.com/amplifygen3/create?provider=github&region=us-east-1&source=git) con la misma cuenta de AWS, e instala la aplicación de GitHub en la cuenta dueña del repositorio, solo para `kinua3`. Termina cuando `kinua3` aparece en la lista de repositorios. No crees la aplicación ahí: la crea Terraform. Sin este paso, Terraform responde `The Git account is not connected for use`.
 3. **Abre CloudShell** (el icono de terminal de la consola de AWS), en la región **us-east-1**, e instala Terraform comprobando su suma:
 
    ```bash
