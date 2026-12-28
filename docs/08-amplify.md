@@ -57,11 +57,7 @@ Terraform crea lo necesario con los archivos de `infra/`: el S3, dos permisos (p
 
    Después, cada subida a `main` publica sola.
 6. **Comprueba** que `https://TU-DIRECCION/salud` responde `{"ok":true}`.
-7. **Crea tu cuenta** en la web y hazte administrador desde CloudShell:
-
-   ```bash
-   aws amplifygen3 db query "update personas set es_admin = 1 where correo = 'tu-correo'" --app kinua --env production
-   ```
+7. **Entra como administración.** `migrations/*_admin_inicial.sql` crea la primera cuenta sin contraseña, y se elige con un enlace de un solo uso. En el repositorio solo está la huella del enlace. Para otro proyecto o si venció, crea una migración nueva con otra huella.
 
 Con dominio propio, agrega la variable `URL_PUBLICA` con la dirección completa y vuelve a desplegar: es la que va en los QR.
 
@@ -99,8 +95,6 @@ npm run build && npm run e2e:pg
 
 ## Pendiente de comprobar en la cuenta real
 
-- **El Terraform.** Se validó y se simuló el plan, pero no se ha ejecutado contra AWS. Lo más dudoso es si los permisos mínimos de `infra/main.tf` bastan, sobre todo el de la caché.
-- La conexión con la base de Amplify y con el S3 verdadero. Aquí se probó con PostgreSQL 16 y un S3 simulado.
-- **El límite de intentos por dirección IP.** Usa el último valor de `X-Forwarded-For`. Si Amplify pone ahí una dirección suya, todos los visitantes contarían como uno. El límite por correo no depende de eso.
+- **El límite de entradas por dirección IP** (1000 cada 15 minutos) usa el último valor de `X-Forwarded-For`. Si Amplify pone ahí una dirección suya, todos los visitantes contarían como uno. El límite por correo no depende de eso.
 - Los correos no se verifican: cualquiera puede registrarse con uno ajeno.
 - Aviso de `better-auth` (GHSA-q747-mqgr-4gh7): llega dentro del conector oficial `@aws-amplifygen3/db-js`. Afecta al registro por teléfono, que Kinua no usa. Actualizar el conector cuando AWS publique el arreglo.

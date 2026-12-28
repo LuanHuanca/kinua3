@@ -6,10 +6,10 @@ Usan una base temporal; nunca tocan la real. Antes, `npm run build`.
 
 | Comando | Qué comprueba |
 |---|---|
-| `npm run crud` | Todo lo que manejan el equipo y cada persona, y 54 intentos sin permiso |
-| `npm run estres` | 200 registros, 200 check-in, golpes simultáneos y 50 personas navegando |
+| `npm run crud` | Todo lo que manejan el equipo y cada persona, y 84 intentos sin permiso |
+| `npm run estres` | 200 registros desde la misma wifi, 200 check-in, golpes simultáneos y 50 personas navegando |
 
-`ESTRES_GENTE` (máximo 290) y `ESTRES_SEGUNDOS` cambian la carga.
+`ESTRES_GENTE` (máximo 1900) y `ESTRES_SEGUNDOS` cambian la carga.
 
 ## Resultados del 28 de diciembre de 2026
 
@@ -19,8 +19,8 @@ Usan una base temporal; nunca tocan la real. Antes, `npm run build`.
 
 ## Límites conocidos
 
-- **80 registros por hora desde una misma red y 300 en total.** En un evento con wifi compartido, la persona 81 tendría que esperar o usar sus datos móviles. Está en `registrarse`, en `src/lib/acciones.ts`.
-- **No se pueden borrar desde la web** comunidades, eventos, retos, artículos ni badges. Los eventos se despublican, los retos se cierran y los artículos se dejan en 0.
+- **2000 registros por hora en total**, para frenar robots. No hay límite por red: en un evento todos comparten la misma wifi.
+- **10 intentos de contraseña por correo** cada 15 minutos.
 
 ## En el navegador, con Claude
 
@@ -72,16 +72,15 @@ FASE 5 · CIERRE (pídeme que vuelva a administración)
 24. Abre /c/CÓDIGO de la persona y entrega "PRUEBA Sticker". Debe descontar 50. Ya no debe quedar ninguno.
 25. Aprueba el enlace pendiente.
 26. Despublica "PRUEBA Evento editado" y comprueba que ya no sale en /eventos.
-27. Mira /, /eventos, /muro y /equipo con la ventana estrecha, como un teléfono: nada debe cortarse ni quedar tapado.
+27. En /equipo/badges, edita "PRUEBA Badge" con fecha límite de ayer: debe decir "terminó". Bórralo.
+28. Borra "PRUEBA Sticker" y el reto "PRUEBA Código". En /equipo/papelera deben aparecer los tres. Restaura el sticker y comprueba que vuelve a /equipo/swag.
+29. En /equipo toca "Ver como usuario": el menú del equipo debe desaparecer. Toca "Volver a Equipo".
+30. Mira /, /eventos, /muro y /equipo con la ventana estrecha, como un teléfono: nada debe cortarse ni quedar tapado.
+
+31. Al final, en /equipo/comunidades, borra "PRUEBA Claude" y comprueba que ya no sale en /ranking ni en /swag.
 
 INFORME FINAL
 Una tabla con: número, resultado (bien, falla o no probado) y detalle. Después, los fallos ordenados por gravedad, con los pasos para repetirlos. No marques como "bien" nada que no hayas visto.
 ```
 
-Al terminar se limpia todo. La orden borra esa comunidad **con sus eventos, retos, puntos, artículos y badges**; se ejecuta en la computadora con la sesión de AWS:
-
-```bash
-aws amplifygen3 db query "delete from comunidades where nombre = 'PRUEBA Claude'" --app kinua --env production --region us-east-1
-```
-
-La cuenta de asistente se borra desde Perfil → Editar perfil → Borrar mi cuenta. Hazlo primero, para que también se borre su foto.
+La comunidad de prueba queda en la papelera, sin que nadie la vea. La cuenta de asistente se borra desde Perfil → Editar perfil → Borrar mi cuenta.

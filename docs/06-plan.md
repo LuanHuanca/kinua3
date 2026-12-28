@@ -6,30 +6,33 @@
 - **Juego:** puntos, niveles, badges, evaluaciones, ranking y swag.
 - **Retos:** foto, enlace, código y pregunta; revisión y muro con aplausos.
 - **Año:** reporte por comunidad y descarga para Excel.
+- **Papelera:** borrar y restaurar sin que nadie pierda puntos ni badges, y badges por tiempo limitado.
+- **Vista de usuario** para quien administra.
+- **Publicada** en Amplify.
 
 ## Siguiente
 
 | Fase | Qué incluye | Qué hace falta |
 |---|---|---|
-| A. Ensayo | Probar con 3 o 4 personas en sus teléfonos | Que estén en la red Tailscale |
-| B. Publicación | Amplify y dominio propio | Seguir la [guía](08-amplify.md) en tu cuenta de AWS |
+| A. Ensayo | Probar con 3 o 4 personas en sus teléfonos | Que se registren en la web |
+| B. Dominio | Dirección propia para los QR | Comprar el dominio |
 | C. Meetup | Traer listas de eventos pasados | Una lista exportada |
-| D. Correo | Recuperar contraseña y avisar de retos aprobados | Servicio de correo |
+| D. Correo | Verificar cuentas, recuperar contraseña y avisar de retos aprobados | Servicio de correo |
 | E. Mejoras | QR que cambia, unir cuentas duplicadas y corregir check-ins | Lo aprendido en el primer evento |
 
-**No usarla en un evento real antes de la fase B.** Hoy solo entra quien está en la red Tailscale.
+**No usarla en un evento grande antes de la fase A.**
 
-### Antes de publicarla en Amplify
+### Antes del primer evento real
 
-- [x] Base en PostgreSQL y fotos en S3.
-- [x] Paquete de Amplify compilado y probado en este servidor.
-- [ ] Desplegar en la cuenta real y repetir el recorrido.
-- [ ] Revisar allí el límite de intentos por IP.
 - [ ] Verificar los correos al registrarse.
+- [ ] Alerta de gasto en AWS y copia propia de la base: el plan gratis guarda solo 1 día.
+- [ ] Reactivar la base días antes si nadie entró en una semana.
+- [ ] Revisar el aviso de privacidad.
 
 ## Decisiones tomadas
 
-- Por ahora, solo dentro de Tailscale.
+- Publicada en internet, con registro abierto.
+- Lo borrado se oculta; no se elimina.
 - Varias comunidades (User Groups y Student Builder Groups), empezando por Bolivia.
 - Dos contadores: experiencia y saldo.
 - Retos desde casa, con pocos puntos.
