@@ -12,7 +12,7 @@
 | Fase | Qué incluye | Qué hace falta |
 |---|---|---|
 | A. Ensayo | Probar con 3 o 4 personas en sus teléfonos | Que estén en la red Tailscale |
-| B. Publicación | Amplify y dominio propio | Cambiar base y fotos (abajo) |
+| B. Publicación | Amplify y dominio propio | Seguir la [guía](08-amplify.md) en tu cuenta de AWS |
 | C. Meetup | Traer listas de eventos pasados | Una lista exportada |
 | D. Correo | Recuperar contraseña y avisar de retos aprobados | Servicio de correo |
 | E. Mejoras | QR que cambia, unir cuentas duplicadas y corregir check-ins | Lo aprendido en el primer evento |
@@ -21,13 +21,11 @@
 
 ### Antes de publicarla en Amplify
 
-Amplify no conserva archivos en disco. Kinua guarda ahí la base y las fotos, así que **no se puede subir tal como está**. Hay que:
-
-1. Pasar la base de SQLite a una administrada, como PostgreSQL.
-2. Pasar las fotos a un S3 privado.
-3. Revisar los límites de intentos y las contraseñas para una web pública.
-
-La alternativa es publicarla desde este servidor con Funnel, como la landing y MiroFish. No exige esos cambios.
+- [x] Base en PostgreSQL y fotos en S3.
+- [x] Paquete de Amplify compilado y probado en este servidor.
+- [ ] Desplegar en la cuenta real y repetir el recorrido.
+- [ ] Revisar allí el límite de intentos por IP.
+- [ ] Verificar los correos al registrarse.
 
 ## Decisiones tomadas
 

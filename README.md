@@ -22,8 +22,19 @@ npm start
 | `npm run demo` | Carga datos inventados |
 | `npm run check` | Tipos y pruebas de las reglas |
 | `npm run e2e` | Recorrido completo; antes, `npm run build` |
+| `npm run test:pg` y `npm run e2e:pg` | Lo mismo con PostgreSQL ([cómo](docs/08-amplify.md#probar-con-postgresql)) |
+| `npm run build:amplify` | Compila el paquete para Amplify |
 
-Publicarla, copias de seguridad y arranque automático: [7. Operación](docs/07-operacion.md).
+## Dónde funciona
+
+| | Servidor propio | Amplify |
+|---|---|---|
+| Base | SQLite, en `datos/` | PostgreSQL incluido |
+| Fotos | `datos/fotos` | S3 privado |
+
+Es el mismo código: elige según las variables del entorno. Los datos de un sitio no pasan al otro.
+
+Publicar en la nube: [8. Amplify](docs/08-amplify.md). Servidor propio, copias de seguridad y arranque automático: [7. Operación](docs/07-operacion.md).
 
 ## La idea en una frase
 
@@ -39,7 +50,8 @@ Publicarla, copias de seguridad y arranque automático: [7. Operación](docs/07-
 | [4. Datos y arquitectura](docs/04-datos-y-arquitectura.md) | Cómo se construye |
 | [5. Privacidad y marca](docs/05-privacidad-y-marca.md) | Fotos, datos personales y uso de la marca AWS |
 | [6. Plan](docs/06-plan.md) | Qué está hecho y qué falta |
-| [7. Operación](docs/07-operacion.md) | Publicar, respaldar y usar el día del evento |
+| [7. Operación](docs/07-operacion.md) | Servidor propio, copias y día del evento |
+| [8. Amplify](docs/08-amplify.md) | Publicar en la nube |
 
 Diagramas: [recorrido del asistente](docs/recorrido.diagrama) y [arquitectura](docs/arquitectura.diagrama).
 

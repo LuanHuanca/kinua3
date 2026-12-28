@@ -15,12 +15,16 @@ El kit recomienda una base de datos nueva por cada edición. Aquí se necesita l
 ## Piezas
 
 - **Next.js con TypeScript:** pantallas y servidor en un solo proyecto. Es la misma tecnología del kit, así que se pueden adaptar partes suyas.
-- **SQLite:** base de datos en un solo archivo. Viene incluida en Node.
-- **Carpeta privada `datos/fotos`:** la web decide quién puede ver cada foto.
+- **Base:** SQLite en un servidor propio y PostgreSQL en Amplify.
+- **Fotos privadas:** en `datos/fotos` o en un S3. La web decide quién puede ver cada una.
 
-### Por qué SQLite y no PostgreSQL
+### Por qué dos bases
 
-La primera propuesta era PostgreSQL, S3 y SES. Para unas 25 personas por evento, SQLite cubre lo mismo sin instalar ni pagar otro servicio. Convendría pasar a PostgreSQL si hiciera falta más de un servidor. Las consultas están sobre todo en `src/lib/`, aunque algunas pantallas también consultan.
+SQLite no necesita instalar ni pagar nada, pero Amplify no conserva archivos. Allí se usa su PostgreSQL. `src/lib/db.ts` elige el motor y las consultas son las mismas para ambos, así que solo se usa SQL común.
+
+- **Las transacciones van de una en una**, también en PostgreSQL. Evita gastar dos veces un saldo, y sobra velocidad para este tamaño.
+- **La base de Amplify, y no Aurora aparte:** viene incluida en el plan gratuito y no hay que administrarla.
+- **Nadie lee las tablas desde fuera.** La API pública que trae Amplify no tiene permisos sobre ellas, y su registro de usuarios está cerrado.
 
 ### Dependencias
 
@@ -29,6 +33,9 @@ La primera propuesta era PostgreSQL, S3 y SES. Para unas 25 personas por evento,
 | `next`, `react`, `react-dom` | La web |
 | `sharp` | Reducir fotos y borrar su ubicación |
 | `qrcode` | Dibujar los QR |
+| `pg`, `@aws-amplifygen3/db-js` | PostgreSQL y su permiso en Amplify |
+| `@aws-sdk/client-s3` | Fotos en S3 |
+| `@aws-amplifygen3/adapter-nextjs` | Compilar para Amplify |
 | `@fontsource/ibm-plex-mono` y `-sans` | Tipografías |
 
 Versiones exactas, desde npm y sin ejecutar scripts de instalación.
@@ -38,7 +45,10 @@ Versiones exactas, desde npm y sin ejecutar scripts de instalación.
 ```
 src/lib/juego.ts      reglas: puntos, retos, badges, ranking y reporte
 src/lib/cuentas.ts    cuentas, sesiones y permisos
-src/lib/esquema.ts    tablas
+src/lib/db*.ts        los dos motores de base de datos
+src/lib/esquema.ts    tablas en SQLite
+migrations/           las mismas tablas en PostgreSQL
+src/lib/fotos.ts      fotos en disco o S3
 src/lib/acciones.ts   lo que hace cada botón
 src/lib/tema.ts       colores y glifos
 src/app/              pantallas
@@ -75,7 +85,7 @@ Las reglas 2 y 4 salen de leer Kinua. Al reclamar, primero consulta si el códig
 
 ## Fotos
 
-- Tipos permitidos: JPG, PNG y WebP. Máximo 12 MB. Falta probar con fotos de un iPhone real.
+- Tipos permitidos: JPG, PNG y WebP. El teléfono reduce las grandes antes de enviarlas; el servidor acepta hasta 4 MB. Falta probar con fotos de un iPhone real.
 - El servidor comprueba que sea una imagen, la reduce y **elimina la ubicación GPS**.
 - El original no se guarda.
 - La web comprueba el permiso cada vez que alguien pide una foto.

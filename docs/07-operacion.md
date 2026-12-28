@@ -1,4 +1,6 @@
-# 7. Operación
+# 7. Operación en un servidor propio
+
+Para la nube, ver [8. Amplify](08-amplify.md).
 
 ## Acceso: solo por Tailscale
 
@@ -39,7 +41,7 @@ Crea `datos/copia-FECHA.db`. Guarda ese archivo y `datos/fotos` fuera del servid
 
 ## Antes del primer evento real
 
-1. Publicarla para que entren sin Tailscale (ver el plan).
+1. Publicarla para que entren sin Tailscale ([8. Amplify](08-amplify.md)).
 2. Equipo → Comunidades → **Borrar los datos de ejemplo**.
 3. Crear la comunidad, dar roles y crear el evento con sus charlas.
 4. Cargar swag y uno o dos retos.

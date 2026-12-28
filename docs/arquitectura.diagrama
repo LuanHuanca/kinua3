@@ -1,8 +1,8 @@
 {
-  "titulo": "Arquitectura propuesta",
+  "titulo": "Arquitectura",
   "zonas": [
     {
-      "texto": "Carpeta datos",
+      "texto": "Datos",
       "col": 0,
       "fila": 2,
       "cols": 2,
@@ -33,14 +33,14 @@
     },
     {
       "id": "fotos",
-      "texto": "Fotos privadas",
+      "texto": "Fotos: disco o S3",
       "col": 0,
       "fila": 2,
       "color": "verde"
     },
     {
       "id": "base",
-      "texto": "SQLite",
+      "texto": "SQLite o PostgreSQL",
       "col": 1,
       "fila": 2,
       "color": "verde"
