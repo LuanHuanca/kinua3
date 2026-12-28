@@ -21,12 +21,13 @@ export function nivelDe(xp: number) {
 
 export type Evento = {
   id: number; comunidad_id: number; titulo: string; descripcion: string; lugar: string; enlace: string;
-  inicio: string; fin: string; color: string; publicado: number; comunidad: string; zona: string;
+  inicio: string; fin: string; color: string; publicado: number; comunidad: string; zona: string; borrado: number;
 };
-const SQL_EVENTO = "SELECT e.*, c.nombre comunidad, c.zona FROM eventos e JOIN comunidades c ON c.id = e.comunidad_id";
+const SQL_EVENTO = `SELECT e.*, c.nombre comunidad, c.zona, (e.borrado_en IS NOT NULL OR c.borrado_en IS NOT NULL) borrado
+  FROM eventos e JOIN comunidades c ON c.id = e.comunidad_id`;
 export const evento = (id: number) => una<Evento>(`${SQL_EVENTO} WHERE e.id = ?`, id);
-export const eventosPublicados = () => todas<Evento>(`${SQL_EVENTO} WHERE e.publicado = 1 ORDER BY e.inicio DESC`);
-export const eventosDeComunidad = (id: number) => todas<Evento>(`${SQL_EVENTO} WHERE e.comunidad_id = ? ORDER BY e.inicio DESC`, id);
+export const eventosPublicados = () => todas<Evento>(`${SQL_EVENTO} WHERE e.publicado = 1 AND e.borrado_en IS NULL AND c.borrado_en IS NULL ORDER BY e.inicio DESC`);
+export const eventosDeComunidad = (id: number) => todas<Evento>(`${SQL_EVENTO} WHERE e.comunidad_id = ? AND e.borrado_en IS NULL ORDER BY e.inicio DESC`, id);
 
 /** El check-in abre 3 horas antes y cierra 2 después. */
 export function enCurso(e: Pick<Evento, "inicio" | "fin" | "zona">, ahora = horaLocal(e.zona)) {
@@ -37,16 +38,18 @@ export type Charla = { id: number; evento_id: number; titulo: string; ponente: s
 export type Reto = {
   id: number; comunidad_id: number; evento_id: number | null; titulo: string; descripcion: string;
   tipo: "foto" | "enlace" | "codigo" | "pregunta"; respuesta: string; puntos: number; momento: "evento" | "fuera";
-  abre: string; cierra: string; comunidad: string; zona: string; evento: string | null; publicado: number | null;
+  abre: string; cierra: string; comunidad: string; zona: string; evento: string | null; publicado: number | null; borrado: number;
 };
-const SQL_RETO = `SELECT r.*, c.nombre comunidad, c.zona, e.titulo evento, e.publicado FROM retos r
+const SQL_RETO = `SELECT r.*, c.nombre comunidad, c.zona, e.titulo evento, e.publicado,
+  (r.borrado_en IS NOT NULL OR c.borrado_en IS NOT NULL OR e.borrado_en IS NOT NULL) borrado FROM retos r
   JOIN comunidades c ON c.id = r.comunidad_id LEFT JOIN eventos e ON e.id = r.evento_id`;
 export const reto = (id: number) => una<Reto>(`${SQL_RETO} WHERE r.id = ?`, id);
+/** Incluye los borrados, para que cada persona siga viendo los que hizo. */
 export const retosVisibles = () =>
   todas<Reto>(`${SQL_RETO} WHERE r.evento_id IS NULL OR e.publicado = 1 ORDER BY r.cierra`);
-export const retosDeComunidad = (id: number) => todas<Reto>(`${SQL_RETO} WHERE r.comunidad_id = ? ORDER BY r.cierra DESC`, id);
-export function estadoReto(r: Pick<Reto, "abre" | "cierra" | "zona">, ahora = horaLocal(r.zona)) {
-  return ahora < r.abre ? "pronto" : ahora > r.cierra ? "cerrado" : "abierto";
+export const retosDeComunidad = (id: number) => todas<Reto>(`${SQL_RETO} WHERE r.comunidad_id = ? AND r.borrado_en IS NULL ORDER BY r.cierra DESC`, id);
+export function estadoReto(r: Pick<Reto, "abre" | "cierra" | "zona"> & { borrado?: number }, ahora = horaLocal(r.zona)) {
+  return r.borrado ? "cerrado" : ahora < r.abre ? "pronto" : ahora > r.cierra ? "cerrado" : "abierto";
 }
 
 /* ── Libro de puntos ── */
@@ -90,7 +93,7 @@ async function premiarPapel(persona: number, e: Evento, papel: string, por: numb
 export async function hacerCheckin(persona: number, eventoId: number, por: number | null, o: { papel?: string; forzar?: boolean } = {}): Promise<Resultado> {
   return tx(async () => {
     const e = await evento(eventoId);
-    if (!e) throw new Aviso("Ese evento no existe.");
+    if (!e || e.borrado) throw new Aviso("Ese evento no existe.");
     if (!o.forzar && !enCurso(e)) throw new Aviso("El check-in abre 3 horas antes del evento y cierra 2 horas después.");
     if (o.forzar && horaLocal(e.zona) < sumarMin(e.inicio, -180)) throw new Aviso("Ese evento todavía no empezó.");
     const papel = o.papel ?? "asistente";
@@ -125,7 +128,8 @@ export async function cambiarPapel(persona: number, eventoId: number, papel: "as
 
 export async function charlaPorQr(qr: string) {
   return una<Charla & { evento: string; publicado: number }>(
-    "SELECT ch.*, e.titulo evento, e.publicado FROM charlas ch JOIN eventos e ON e.id = ch.evento_id WHERE ch.qr = ?", qr.trim().toUpperCase());
+    `SELECT ch.*, e.titulo evento, e.publicado FROM charlas ch JOIN eventos e ON e.id = ch.evento_id JOIN comunidades c ON c.id = e.comunidad_id
+     WHERE ch.qr = ? AND ch.borrado_en IS NULL AND e.borrado_en IS NULL AND c.borrado_en IS NULL`, qr.trim().toUpperCase());
 }
 
 /** El QR de una charla vale desde 10 minutos antes hasta 15 después. */
@@ -261,7 +265,7 @@ export function urlSegura(t: string): string {
 export async function canjear(persona: number, articuloId: number, por: number): Promise<{ articulo: string; queda: number }> {
   return tx(async () => {
     const a = await una<{ id: number; comunidad_id: number; nombre: string; costo: number; existencias: number; zona: string }>(
-      "SELECT a.*, c.zona FROM articulos a JOIN comunidades c ON c.id = a.comunidad_id WHERE a.id = ?", articuloId);
+      "SELECT a.*, c.zona FROM articulos a JOIN comunidades c ON c.id = a.comunidad_id WHERE a.id = ? AND a.borrado_en IS NULL AND c.borrado_en IS NULL", articuloId);
     if (!a) throw new Aviso("Ese artículo no existe.");
     if (persona === por) throw new Aviso("Otra persona del equipo tiene que entregarte el swag.");
     if (a.existencias < 1) throw new Aviso(`Ya no queda: ${a.nombre}.`);
@@ -278,7 +282,10 @@ export async function canjear(persona: number, articuloId: number, por: number):
 
 /* ── Badges ── */
 
-export type Badge = { id: number; clave: string; nombre: string; descripcion: string; icono: string; color: string; comunidad_id: number | null; en?: string | null };
+export type Badge = { id: number; clave: string; nombre: string; descripcion: string; icono: string; color: string; comunidad_id: number | null; hasta: string | null; en?: string | null };
+/** Se puede ganar hoy: ni borrado ni fuera de plazo. Lleva la fecha de hoy como dato. */
+export const VIGENTE = "b.borrado_en IS NULL AND (b.hasta IS NULL OR b.hasta >= ?)";
+export const hoy = () => horaLocal().slice(0, 10);
 
 /** La racha más larga de eventos seguidos en una misma comunidad. */
 async function racha(persona: number): Promise<number> {
@@ -316,19 +323,20 @@ export async function evaluarBadges(persona: number): Promise<string[]> {
   const nuevos: string[] = [];
   for (const [clave, si] of Object.entries(logros)) {
     if (!si) continue;
-    const b = (await una<Badge>("SELECT * FROM badges WHERE clave = ?", clave))!;
-    if ((await ejecutar("INSERT INTO badges_persona VALUES (?,?,NULL,?) ON CONFLICT DO NOTHING", persona, b.id, ahoraISO())).cambios) nuevos.push(b.nombre);
+    const b = await una<Badge>(`SELECT b.* FROM badges b WHERE b.clave = ? AND ${VIGENTE}`, clave, hoy());
+    if (b && (await ejecutar("INSERT INTO badges_persona VALUES (?,?,NULL,?) ON CONFLICT DO NOTHING", persona, b.id, ahoraISO())).cambios) nuevos.push(b.nombre);
   }
   return nuevos;
 }
 
-/** Los ganados primero; de los pendientes, solo los automáticos. */
+/** Los ganados primero, aunque ya no se den; de los pendientes, solo los automáticos vigentes. */
 export const badgesDe = (persona: number) =>
   todas<Badge>(
     `SELECT b.*, bp.en FROM badges b LEFT JOIN badges_persona bp ON bp.badge_id = b.id AND bp.persona_id = ?
-     WHERE bp.en IS NOT NULL OR b.comunidad_id IS NULL ORDER BY bp.en IS NULL, b.orden, b.id`, persona);
+     WHERE bp.en IS NOT NULL OR (b.comunidad_id IS NULL AND ${VIGENTE}) ORDER BY bp.en IS NULL, b.orden, b.id`, persona, hoy());
 
 export async function darBadge(persona: number, badgeId: number, por: number) {
+  if (!await una(`SELECT 1 FROM badges b WHERE b.id = ? AND ${VIGENTE}`, badgeId, hoy())) throw new Aviso("Ese badge ya no se entrega.");
   const { cambios } = await ejecutar("INSERT INTO badges_persona VALUES (?,?,?,?) ON CONFLICT DO NOTHING", persona, badgeId, por, ahoraISO());
   if (!cambios) throw new Aviso("Esa persona ya tiene este badge.");
   await anotar(por, "badge", `persona ${persona}, badge ${badgeId}`);
@@ -363,8 +371,8 @@ export async function muro(yo: number, o: { reto?: number; antes?: number } = {}
        r.titulo reto, r.id reto_id, c.nombre comunidad,
        (SELECT count(*) FROM aplausos WHERE envio_id = x.id) aplausos,
        EXISTS (SELECT 1 FROM aplausos WHERE envio_id = x.id AND persona_id = ?1) mio
-     FROM envios x JOIN personas p ON p.id = x.persona_id JOIN retos r ON r.id = x.reto_id JOIN comunidades c ON c.id = r.comunidad_id
-     WHERE x.estado = 'aprobado' AND x.compartir = 1 AND (CAST(?2 AS INTEGER) IS NULL OR r.id = CAST(?2 AS INTEGER)) AND (CAST(?3 AS INTEGER) IS NULL OR x.id < CAST(?3 AS INTEGER))
+     FROM envios x JOIN personas p ON p.id = x.persona_id JOIN retos r ON r.id = x.reto_id JOIN comunidades c ON c.id = r.comunidad_id LEFT JOIN eventos e ON e.id = r.evento_id
+     WHERE x.estado = 'aprobado' AND x.compartir = 1 AND r.borrado_en IS NULL AND c.borrado_en IS NULL AND e.borrado_en IS NULL AND (CAST(?2 AS INTEGER) IS NULL OR r.id = CAST(?2 AS INTEGER)) AND (CAST(?3 AS INTEGER) IS NULL OR x.id < CAST(?3 AS INTEGER))
      ORDER BY x.id DESC LIMIT ?4`, yo, o.reto ?? null, o.antes ?? null, limite);
 }
 

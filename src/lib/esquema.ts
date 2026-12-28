@@ -217,4 +217,14 @@ UPDATE badges SET
   color = CASE color WHEN 'lavanda' THEN 'morado' WHEN 'cielo' THEN 'azul' WHEN 'menta' THEN 'verde' WHEN 'lima' THEN 'verde' WHEN 'coral' THEN 'rosa' WHEN 'platano' THEN 'naranja' ELSE color END,
   icono = CASE icono WHEN 'cohete' THEN 'c1' WHEN 'fuego' THEN 'a1' WHEN 'estrella' THEN 'd1' WHEN 'trofeo' THEN 'd3' WHEN 'mapa' THEN 'c2' WHEN 'charla' THEN 'b2' WHEN 'camara' THEN 'a3' WHEN 'rayo' THEN 'd2' WHEN 'microfono' THEN 'b1' WHEN 'corazon' THEN 'c3' WHEN 'nube' THEN 'a2' ELSE 'b3' END;
 `,
+  // Borrado lógico y badges por tiempo limitado.
+  `
+ALTER TABLE comunidades ADD COLUMN borrado_en TEXT;
+ALTER TABLE eventos ADD COLUMN borrado_en TEXT;
+ALTER TABLE charlas ADD COLUMN borrado_en TEXT;
+ALTER TABLE retos ADD COLUMN borrado_en TEXT;
+ALTER TABLE articulos ADD COLUMN borrado_en TEXT;
+ALTER TABLE badges ADD COLUMN borrado_en TEXT;
+ALTER TABLE badges ADD COLUMN hasta TEXT;
+`,
 ];

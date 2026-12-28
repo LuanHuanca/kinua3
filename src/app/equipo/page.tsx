@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TarjetaEvento, Vacio } from "@/componentes/piezas";
 import { FormEvento } from "@/componentes/equipo";
+import { cambiarVista } from "@/lib/acciones";
 import { comunidadesDe } from "@/lib/cuentas";
 import { lista, una } from "@/lib/db";
 import { eventosDeComunidad } from "@/lib/juego";
@@ -13,9 +14,9 @@ export default async function Equipo() {
   const eventos = (await Promise.all(comunidades.map((c) => eventosDeComunidad(c.id)))).flat().sort((a, b) => b.inicio.localeCompare(a.inicio));
   return (
     <main className="pagina ancha">
-      <h1>Equipo</h1>
+      <div className="fila entre"><h1>Equipo</h1><form action={cambiarVista}><input type="hidden" name="vista" value="usuario" /><button className="segundo">Ver como usuario</button></form></div>
       {organiza.length > 0 && <nav className="dos" aria-label="Panel">
-        {([["/equipo/revision", "Revisión", pendientes ? `${pendientes} por revisar` : "Todo al día"], ["/equipo/retos", "Retos", "Crear y cerrar"], ["/equipo/swag", "Swag", "Costo y cantidad"], ["/equipo/badges", "Badges", "Crear los tuyos"], ["/equipo/reporte", "Reporte anual", "Quién asiste y participa"], ["/equipo/comunidades", "Comunidades", "Equipo y roles"]] as const).map(([h, t, d]) =>
+        {([["/equipo/revision", "Revisión", pendientes ? `${pendientes} por revisar` : "Todo al día"], ["/equipo/retos", "Retos", "Crear y cerrar"], ["/equipo/swag", "Swag", "Costo y cantidad"], ["/equipo/badges", "Badges", "Crear los tuyos"], ["/equipo/reporte", "Reporte anual", "Quién asiste y participa"], ["/equipo/comunidades", "Comunidades", "Equipo y roles"], ["/equipo/papelera", "Papelera", "Restaurar lo borrado"]] as const).map(([h, t, d]) =>
           <Link key={h} href={h} className={`caja ${h === "/equipo/revision" && pendientes ? "bloque" : ""}`}><h3>{t}</h3><p className="tenue">{d}</p></Link>)}</nav>}
       <section className="pila"><h2>Eventos</h2>
         {organiza.length > 0 && <details className="caja"><summary>Crear evento</summary><FormEvento comunidades={organiza} /></details>}

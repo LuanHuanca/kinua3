@@ -24,11 +24,12 @@ export async function arrancar() {
   const bd = await import("../src/lib/db.ts");
 
   class Cliente {
-    galleta = "";
+    galletas = new Map();
+    get galleta() { return [...this.galletas].map(([k, v]) => `${k}=${v}`).join("; "); }
     constructor(ip) { this.ip = ip; }
     async ir(ruta, o = {}) {
       const r = await fetch(B + ruta, { redirect: "manual", ...o, headers: { cookie: this.galleta, ...(this.ip && { "x-forwarded-for": this.ip }), ...o.headers } });
-      for (const c of r.headers.getSetCookie()) if (c.startsWith("kinua_sesion=")) this.galleta = c.split(";")[0];
+      for (const c of r.headers.getSetCookie()) { const [k, v] = c.split(";")[0].split("="); if (v) this.galletas.set(k, v); else this.galletas.delete(k); }
       return r;
     }
     async html(ruta) { const r = await this.ir(ruta); assert.equal(r.status, 200, `${ruta}: ${r.status}`); return r.text(); }

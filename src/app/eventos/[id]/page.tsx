@@ -15,11 +15,12 @@ export default async function PaginaEvento({ params }: PageProps<"/eventos/[id]"
   const p = await yo();
   const yoId = p?.id ?? 0;
   const presente = await una<{ papel: string }>("SELECT papel FROM participaciones WHERE persona_id = ? AND evento_id = ?", yoId, e.id);
+  if (e.borrado && !presente) notFound();
   const charlas = await todas<Charla & { fui: number; nota: number | null; comentario: string | null }>(
     `SELECT ch.*, a.persona_id IS NOT NULL fui, v.nota, v.comentario FROM charlas ch
      LEFT JOIN asistencias_charla a ON a.charla_id = ch.id AND a.persona_id = ?1
-     LEFT JOIN evaluaciones v ON v.charla_id = ch.id AND v.persona_id = ?1 WHERE ch.evento_id = ?2 ORDER BY ch.inicio`, yoId, e.id);
-  const retos = (await retosVisibles()).filter((r) => r.evento_id === e.id);
+     LEFT JOIN evaluaciones v ON v.charla_id = ch.id AND v.persona_id = ?1 WHERE ch.evento_id = ?2 AND (ch.borrado_en IS NULL OR a.persona_id IS NOT NULL) ORDER BY ch.inicio`, yoId, e.id);
+  const retos = (await retosVisibles()).filter((r) => r.evento_id === e.id && !r.borrado);
   const estados = new Map((await todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", yoId)).map((x) => [x.reto_id, x.estado]));
   return (
     <main className="pagina" style={estiloTema(e.color)}>

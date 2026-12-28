@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ElegirComunidad } from "@/componentes/equipo";
+import { Borrar, ElegirComunidad } from "@/componentes/equipo";
 import { Formulario } from "@/componentes/formulario";
 import { Vacio } from "@/componentes/piezas";
 import { guardarArticulo } from "@/lib/acciones";
@@ -11,13 +11,13 @@ const Campos = ({ a }: { a?: Art }) => <><label>Nombre<input name="nombre" requi
 export default async function SwagEquipo() {
   const { comunidades } = await exigirEquipo("organizar");
   const ids = lista(comunidades.map((c) => c.id));
-  const arts = await todas<Art & { comunidad: string; entregados: number }>(`SELECT a.*, c.nombre comunidad, (SELECT count(*) FROM canjes WHERE articulo_id = a.id) entregados FROM articulos a JOIN comunidades c ON c.id = a.comunidad_id WHERE c.id IN (${ids}) ORDER BY c.nombre, a.costo`);
+  const arts = await todas<Art & { comunidad: string; entregados: number }>(`SELECT a.*, c.nombre comunidad, (SELECT count(*) FROM canjes WHERE articulo_id = a.id) entregados FROM articulos a JOIN comunidades c ON c.id = a.comunidad_id WHERE c.id IN (${ids}) AND a.borrado_en IS NULL ORDER BY c.nombre, a.costo`);
   return (
     <main className="pagina">
       <section className="pila"><p><Link href="/equipo">← Equipo</Link></p><h1>Swag</h1><p>Para entregar, escanea el QR de la persona con tu cámara.</p></section>
       <details className="caja" open={!arts.length}><summary>Agregar artículo</summary><Formulario accion={guardarArticulo} boton="Agregar" limpiar><ElegirComunidad lista={comunidades} /><Campos /></Formulario></details>
       {!arts.length && <Vacio>Todavía no hay artículos.</Vacio>}
-      <div className="dos">{arts.map((a) => <article className="caja" key={a.id}><h3>{a.nombre}</h3><p>{a.costo} puntos · quedan {a.existencias} · {a.entregados} entregados</p><p className="tenue">{a.comunidad}</p><details><summary>Editar</summary><Formulario accion={guardarArticulo} boton="Guardar"><input type="hidden" name="id" value={a.id} /><Campos a={a} /></Formulario></details></article>)}</div>
+      <div className="dos">{arts.map((a) => <article className="caja" key={a.id}><h3>{a.nombre}</h3><p>{a.costo} puntos · quedan {a.existencias} · {a.entregados} entregados</p><p className="tenue">{a.comunidad}</p><details><summary>Editar</summary><Formulario accion={guardarArticulo} boton="Guardar"><input type="hidden" name="id" value={a.id} /><Campos a={a} /></Formulario></details><Borrar tipo="articulo" id={a.id}>Deja de ofrecerse. Lo ya entregado no cambia.</Borrar></article>)}</div>
     </main>
   );
 }

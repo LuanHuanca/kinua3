@@ -5,20 +5,20 @@ import { checkin, entregar } from "@/lib/acciones";
 import { comunidadesDe } from "@/lib/cuentas";
 import { todas, una } from "@/lib/db";
 import { enCurso, eventosDeComunidad, saldoEn } from "@/lib/juego";
-import { exigirSesion } from "@/lib/sesion";
+import { comoUsuario, exigirSesion } from "@/lib/sesion";
 export const metadata = { title: "Ficha" };
 export default async function Ficha({ params }: PageProps<"/c/[qr]">) {
   const qr = (await params).qr.toUpperCase();
   const p = await exigirSesion(`/c/${qr}`);
   const x = await una<{ id: number; nombre: string; foto: string | null; ocupacion: string; slug: string; publico: number }>("SELECT id, nombre, foto, ocupacion, slug, publico FROM personas WHERE qr = ?", qr);
   if (!x) notFound();
-  const comunidades = await comunidadesDe(p, "atender");
+  const comunidades = await comoUsuario() ? [] : await comunidadesDe(p, "atender");
   if (!comunidades.length) { if (x.publico) redirect(`/p/${x.slug}`); notFound(); }
   const eventos = (await Promise.all(comunidades.map((c) => eventosDeComunidad(c.id)))).flat().filter((e) => e.publicado && enCurso(e));
   const dentro = new Set((await todas<{ e: number }>("SELECT evento_id e FROM participaciones WHERE persona_id = ?", x.id)).map((f) => f.e));
   const mesas = await Promise.all(comunidades.map(async (c) => ({
     c, saldo: await saldoEn(x.id, c.id),
-    arts: await todas<{ id: number; nombre: string; costo: number; existencias: number }>("SELECT * FROM articulos WHERE comunidad_id = ? AND existencias > 0 ORDER BY costo", c.id),
+    arts: await todas<{ id: number; nombre: string; costo: number; existencias: number }>("SELECT * FROM articulos WHERE comunidad_id = ? AND borrado_en IS NULL AND existencias > 0 ORDER BY costo", c.id),
   })));
   return (
     <main className="pagina">

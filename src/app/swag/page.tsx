@@ -7,7 +7,7 @@ export default async function Swag() {
   const p = await exigirSesion("/swag");
   const mios = new Map((await saldos(p.id)).map((s) => [s.id, s.saldo]));
   const arts = await todas<{ id: number; nombre: string; costo: number; existencias: number; c: number; comunidad: string }>(
-    "SELECT a.id, a.nombre, a.costo, a.existencias, c.id c, c.nombre comunidad FROM articulos a JOIN comunidades c ON c.id = a.comunidad_id ORDER BY c.nombre, a.costo");
+    "SELECT a.id, a.nombre, a.costo, a.existencias, c.id c, c.nombre comunidad FROM articulos a JOIN comunidades c ON c.id = a.comunidad_id WHERE a.borrado_en IS NULL AND c.borrado_en IS NULL ORDER BY c.nombre, a.costo");
   const grupos = Map.groupBy(arts, (a) => a.c);
   const mov = await todas<{ id: number; motivo: string; saldo: number; dia: string }>("SELECT id, motivo, saldo, dia FROM movimientos WHERE persona_id = ? AND saldo <> 0 ORDER BY id DESC LIMIT 40", p.id);
   return (

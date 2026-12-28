@@ -34,7 +34,7 @@ export function Badge({ b }: { b: TBadge }) {
     <li className="badge">
       <DibujoBadge icono={b.icono} color={b.color} ganado={!!b.en} />
       <b>{b.nombre}</b>
-      <small>{b.descripcion}{b.en ? "" : " (pendiente)"}</small>
+      <small>{b.descripcion}{b.hasta && (b.en ? " · Edición limitada" : ` · Hasta el ${fechaLarga(b.hasta)}`)}{b.en ? "" : " (pendiente)"}</small>
     </li>
   );
 }

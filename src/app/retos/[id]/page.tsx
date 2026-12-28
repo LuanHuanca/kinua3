@@ -14,6 +14,7 @@ export default async function PaginaReto({ params }: PageProps<"/retos/[id]">) {
   const r = await reto(id);
   if (!r || (r.evento_id && !r.publicado)) notFound();
   const x = await envioDe(p.id, r.id), estado = estadoReto(r);
+  if (r.borrado && !x) notFound();
   const presente = r.momento === "fuera" || await una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", p.id, r.evento_id);
   const libre = r.tipo === "foto" || r.tipo === "enlace";
   const otros = await muro(p.id, { reto: r.id });

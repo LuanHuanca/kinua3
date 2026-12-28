@@ -6,7 +6,7 @@ import { cache } from "react";
 import { carpetaDatos, enNube } from "./db.ts";
 import { abrirSesion, cerrarSesion, comunidadesDe, DIAS_SESION, personaDeSesion, type Nivel, type Persona } from "./cuentas.ts";
 
-const NOMBRE = "kinua_sesion";
+const NOMBRE = "kinua_sesion", VISTA = "kinua_vista";
 
 /** El vigilante del servidor mira la fecha de este archivo para no apagarlo mientras alguien usa la web. */
 let ultimoUso = 0;
@@ -28,8 +28,17 @@ export async function exigirSesion(volver = "/"): Promise<Persona> {
   return p;
 }
 
+/** El equipo puede mirar la web como la ve cualquier asistente. No cambia sus permisos. */
+export const comoUsuario = async () => (await cookies()).get(VISTA)?.value === "usuario";
+export async function ponerVista(usuario: boolean) {
+  const c = await cookies();
+  if (usuario) c.set(VISTA, "usuario", { httpOnly: true, sameSite: "lax", path: "/" });
+  else c.delete(VISTA);
+}
+
 export async function exigirEquipo(nivel: Nivel = "atender") {
   const p = await exigirSesion("/equipo");
+  if (await comoUsuario()) redirect("/");
   const comunidades = await comunidadesDe(p, nivel);
   if (!comunidades.length && !p.es_admin) redirect("/");
   return { p, comunidades };
@@ -46,6 +55,7 @@ export async function terminarSesion() {
   const t = c.get(NOMBRE)?.value;
   if (t) await cerrarSesion(t);
   c.delete(NOMBRE);
+  c.delete(VISTA);
 }
 
 /** La dirección que va en los QR. */

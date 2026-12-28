@@ -56,8 +56,10 @@ try {
   const [cA, cB] = await todos("SELECT * FROM charlas WHERE evento_id=? ORDER BY titulo", ev);
   assert.match((await org.hacer(E, "Guardar", { ...ch, titulo: "Charla A2" }, `name="id" value="${cA.id}"`)).msg, /guardada/);
   assert.equal((await uno("SELECT titulo t FROM charlas WHERE id=?", cA.id)).t, "Charla A2");
-  await org.hacer(E, "Borrar charla", {}, `value="${cB.id}"`);
-  assert.equal(await uno("SELECT 1 FROM charlas WHERE id=?", cB.id), undefined);
+  const borrar = (c, ruta, tipo, id) => c.hacer(ruta, "Sí, borrar", {}, `name="tipo" value="${tipo}"/><input type="hidden" name="id" value="${id}"`);
+  const restaurar = (c, tipo, id) => c.hacer("/equipo/papelera", "Restaurar", {}, `name="tipo" value="${tipo}"/><input type="hidden" name="id" value="${id}"`);
+  await borrar(org, E, "charla", cB.id);
+  assert.ok(!(await nadie.html(`/eventos/${ev}`)).includes("Charla B"));
   assert.match(await vol.html(`/equipo/charlas/${cA.id}`), new RegExp(cA.qr));
   paso("charlas: crear, validar horas, editar, proyectar QR y borrar");
 
@@ -70,8 +72,10 @@ try {
   await ana.hacer(`/eventos/${ev}`, "Enviar opinión", { nota: "5", comentario: "Mejor" });
   assert.deepEqual((await todos("SELECT nota, comentario FROM evaluaciones WHERE persona_id=?", A.id)).map((x) => ({ ...x })), [{ nota: 5, comentario: "Mejor" }]);
   assert.match(await org.html(E), /Mejor/);
-  await org.hacer(E, "Borrar charla", {}, `value="${cA.id}"`);
-  assert.ok(await uno("SELECT 1 FROM charlas WHERE id=?", cA.id), "con asistentes no se borra");
+  await borrar(org, E, "charla", cA.id);
+  assert.equal((await beto.ir(`/q/${cA.qr}`)).status, 404, "el código de una charla borrada no sirve");
+  assert.match(await ana.html(`/eventos/${ev}`), /Charla A2/, "quien fue la sigue viendo");
+  await restaurar(org, "charla", cA.id);
   const saldo = async (p = A) => (await uno("SELECT coalesce(sum(saldo),0) s FROM movimientos WHERE persona_id=? AND comunidad_id=?", p.id, c1)).s;
   assert.equal(await saldo(), 80);
   for (const [papel, total] of [["speaker", 180], ["voluntario", 160], ["asistente", 80]]) {
@@ -172,7 +176,8 @@ try {
   paso("perfil: editar, foto, público o privado, alias y descarga de datos");
 
   // Permisos: se repite cada formulario del equipo con quien no debe poder
-  const retrato = async () => JSON.stringify(await Promise.all(["comunidades", "membresias", "eventos", "charlas", "retos", "articulos", "badges", "badges_persona", "movimientos", "canjes", "participaciones", "envios"].map((t) => uno(`SELECT count(*) n FROM ${t}`)))) + JSON.stringify(await uno("SELECT titulo FROM eventos WHERE id=?", ev)) + JSON.stringify(await uno("SELECT nombre, costo FROM articulos WHERE id=?", art));
+  const retrato = async () => JSON.stringify(await Promise.all(["comunidades", "membresias", "eventos", "charlas", "retos", "articulos", "badges", "badges_persona", "movimientos", "canjes", "participaciones", "envios"].map((t) => uno(`SELECT count(*) n FROM ${t}`)))) + JSON.stringify(await uno("SELECT titulo FROM eventos WHERE id=?", ev)) + JSON.stringify(await uno("SELECT nombre, costo FROM articulos WHERE id=?", art))
+    + JSON.stringify(await todos(["comunidades", "eventos", "charlas", "retos", "articulos", "badges"].map((t) => `SELECT '${t}' t, count(borrado_en) n FROM ${t}`).join(" UNION ALL "))) + JSON.stringify(await uno("SELECT nombre FROM badges WHERE id=?", bg));
   await beto.hacer(`/retos/${re}`, "Enviar a revisión", { enlace: "https://example.com/beto", compartir: "no" });
   const eB = await envio(re, Be);
   const forms = [
@@ -188,6 +193,13 @@ try {
     [org, S, "Agregar", { comunidad: String(c1), nombre: "Intruso", costo: "1", existencias: "9" }],
     [org, S, "Guardar", { nombre: "Gratis", costo: "1", existencias: "99" }, `name="id" value="${art}"`],
     [org, B, "Crear", { comunidad: String(c1), nombre: "Intruso", descripcion: "x", icono: "x", color: "verde" }],
+    [org, S, "Sí, borrar", {}, `value="articulo"`],
+    [org, E, "Sí, borrar", {}, `value="evento"`],
+    [org, `${R}/${rf}`, "Sí, borrar", {}, `value="reto"`],
+    [org, B, "Sí, borrar", {}, `name="id" value="${bg}"`],
+    [org, B, "Guardar", { nombre: "Hackeado", descripcion: "x" }, `name="id" value="${bg}"`],
+    [admin, C, "Sí, borrar", {}, `name="id" value="${c1}"`, [org]],
+    [admin, B, "Sí, borrar", {}, `name="id" value="${(await uno("SELECT id FROM badges WHERE clave='speaker'")).id}"`, [org]],
     [org, P, "Ajustar", { comunidad: String(c1), puntos: "200", motivo: "x" }],
   ];
   const antes = await retrato(), accesos = (await uno("SELECT count(*) n FROM accesos")).n;
@@ -200,6 +212,53 @@ try {
   assert.equal((await envio(re, Be)).estado, "pendiente");
   for (const u of ["/equipo", E, R, Rv, S, B, C, P, "/equipo/reporte"]) for (const c of [nadie, beto]) assert.ok([307, 404].includes((await c.ir(u)).status), u);
   paso(`permisos: ${intentos} intentos ajenos, ninguno cambió nada`);
+
+  // Papelera: se oculta a quien llega, y quien ya lo tenía lo conserva
+  const antesDe = await saldo();
+  await borrar(org, S, "articulo", art);
+  assert.ok(!(await beto.html("/swag")).includes("Taza Crud 2"));
+  assert.match(await ana.html("/swag"), /Canje: Taza Crud 2/, "su historial no cambia");
+  await borrar(org, B, "badge", bg);
+  assert.match(await ana.html("/perfil"), /Badge Crud/, "quien lo ganó lo conserva");
+  assert.ok(!(await org.html(`/equipo/personas/${Be.id}`)).includes("Badge Crud"), "ya no se puede dar");
+  await restaurar(org, "badge", bg);
+  await org.hacer(B, "Guardar", { nombre: "Badge Crud", descripcion: "Por ayudar", hasta: "2020-01-01" }, `name="id" value="${bg}"`);
+  assert.match(await ana.html("/perfil"), /Edición limitada/);
+  assert.ok(!(await org.html(`/equipo/personas/${Be.id}`)).includes("Badge Crud"), "fuera de plazo no se da");
+  const auto = (await uno("SELECT id FROM badges WHERE clave='manos-a-la-obra'")).id;
+  assert.match(await beto.html("/perfil"), /Manos a la obra/);
+  await borrar(admin, B, "badge", auto);
+  assert.ok(!(await beto.html("/perfil")).includes("Manos a la obra"));
+  assert.match(await ana.html("/perfil"), /Manos a la obra/);
+  await org.hacer(E, "Guardar", { papel: "voluntario" }, `name="persona" value="${Be.id}"`);
+  assert.equal(await uno("SELECT 1 FROM badges_persona WHERE persona_id=? AND badge_id=?", Be.id, auto), undefined, "un automático borrado no se entrega");
+  await restaurar(admin, "badge", auto);
+  await borrar(org, `${R}/${rf}`, "reto", rf);
+  assert.equal((await beto.ir(`/retos/${rf}`)).status, 404);
+  assert.match(await ana.html("/retos?ver=mios"), /Crud foto/);
+  assert.equal((await ana.ir(`/retos/${rf}`)).status, 200);
+  await borrar(org, E, "evento", ev);
+  assert.equal((await nadie.ir(`/eventos/${ev}`)).status, 404);
+  assert.ok(!(await nadie.html("/eventos")).includes("Evento Crud 2"));
+  assert.equal((await ana.ir(`/eventos/${ev}`)).status, 200, "su sello sigue abriendo");
+  assert.equal((await org.ir(`${E}/puerta`)).status, 404);
+  await restaurar(org, "evento", ev);
+  await borrar(admin, C, "comunidad", c1);
+  assert.equal((await org.ir("/equipo")).status, 307, "sin comunidad no hay panel");
+  assert.equal((await nadie.ir(`/eventos/${ev}`)).status, 404);
+  assert.match((await admin.hacer(C, "Crear", { nombre: "Crud Uno", tipo: "user_group", ciudad: "X" })).msg, /papelera/);
+  assert.equal(await saldo(), antesDe, "nadie pierde puntos");
+  await restaurar(admin, "comunidad", c1);
+  assert.match(await nadie.html(`/eventos/${ev}`), /Evento Crud 2/);
+  paso("papelera: borrar y restaurar los 6 tipos, plazo de los badges y nada se pierde");
+
+  // El equipo mira la web como usuario
+  assert.equal((await admin.hacer("/equipo", "Ver como usuario", {})).r.status, 303);
+  assert.equal((await admin.ir("/equipo")).status, 307);
+  assert.match(await admin.html("/"), /Volver a Equipo/);
+  assert.equal((await admin.hacer("/", "Volver a Equipo", {})).r.status, 303);
+  await admin.html("/equipo");
+  paso("vista de usuario para el equipo, ida y vuelta");
 
   // Quitar y borrar
   await rol(V.correo, "quitar");

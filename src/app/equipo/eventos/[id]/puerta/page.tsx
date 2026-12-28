@@ -13,7 +13,7 @@ import { idDe, normalizar } from "@/lib/util";
 export default async function Puerta({ params, searchParams }: PageProps<"/equipo/eventos/[id]/puerta">) {
   const { p } = await exigirEquipo();
   const e = await evento(idDe((await params).id));
-  if (!e || !await puede(p, e.comunidad_id, "atender")) notFound();
+  if (!e || e.borrado || !await puede(p, e.comunidad_id, "atender")) notFound();
   const q = String((await searchParams).q ?? "").trim().slice(0, 60), n = normalizar(q);
   const abierto = enCurso(e), organiza = await puede(p, e.comunidad_id, "organizar");
   const gente = n.length < 2 ? [] : (await todas<{ id: number; nombre: string; foto: string | null; qr: string; correo: string; ya: number }>(

@@ -9,7 +9,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
   const p = await exigirSesion("/ranking");
   const q = await searchParams;
   const e = await evento(idDe(q.evento)), ev = e?.publicado ? e : undefined;
-  const comunidades = await todas<{ id: number; nombre: string }>("SELECT id, nombre FROM comunidades ORDER BY nombre");
+  const comunidades = await todas<{ id: number; nombre: string }>("SELECT id, nombre FROM comunidades WHERE borrado_en IS NULL ORDER BY nombre");
   const com = ev ? undefined : comunidades.find((c) => c.id === Number(q.comunidad));
   const anio = horaLocal().slice(0, 4);
   const lista = await ranking({ anio, evento: ev?.id, comunidad: com?.id }, 10000);

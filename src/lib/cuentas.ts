@@ -107,10 +107,10 @@ export type Nivel = "organizar" | "atender";
 export type Comunidad = { id: number; nombre: string; tipo: "user_group" | "student_group"; ciudad: string; pais: string; zona: string; ejemplo: number };
 
 export async function comunidadesDe(p: Pick<Persona, "id" | "es_admin">, nivel: Nivel): Promise<Comunidad[]> {
-  if (p.es_admin) return todas<Comunidad>("SELECT * FROM comunidades ORDER BY nombre");
+  if (p.es_admin) return todas<Comunidad>("SELECT * FROM comunidades WHERE borrado_en IS NULL ORDER BY nombre");
   return todas<Comunidad>(
     `SELECT c.* FROM comunidades c JOIN membresias m ON m.comunidad_id = c.id
-     WHERE m.persona_id = ? AND (m.rol = 'organizador' OR ? = 'atender') ORDER BY c.nombre`, p.id, nivel);
+     WHERE m.persona_id = ? AND c.borrado_en IS NULL AND (m.rol = 'organizador' OR ? = 'atender') ORDER BY c.nombre`, p.id, nivel);
 }
 export const puede = async (p: Pick<Persona, "id" | "es_admin">, comunidadId: number, nivel: Nivel) =>
   (await comunidadesDe(p, nivel)).some((c) => c.id === comunidadId);

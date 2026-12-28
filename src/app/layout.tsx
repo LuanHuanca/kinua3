@@ -8,7 +8,8 @@ import "./globals.css";
 import { Firma } from "@/componentes/firma";
 import { Menu } from "@/componentes/menu";
 import { comunidadesDe } from "@/lib/cuentas";
-import { yo } from "@/lib/sesion";
+import { cambiarVista } from "@/lib/acciones";
+import { comoUsuario, yo } from "@/lib/sesion";
 
 export const metadata: Metadata = { title: { default: "Kinua", template: "%s · Kinua" }, description: "Asistencia, retos y badges de las comunidades AWS de Bolivia." };
 export const viewport: Viewport = { themeColor: "#000000" };
@@ -24,7 +25,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
             <Firma />
             <b>Kinua</b>
           </Link>
-          {equipo ? <Link className="boton segundo" href="/equipo">Equipo</Link> : !p && <Link className="boton" href="/entrar">Entrar</Link>}
+          {equipo ? (await comoUsuario() ? <form action={cambiarVista}><button className="segundo">Volver a Equipo</button></form> : <Link className="boton segundo" href="/equipo">Equipo</Link>) : !p && <Link className="boton" href="/entrar">Entrar</Link>}
         </div></header>
         {children}
         <footer className="pie">

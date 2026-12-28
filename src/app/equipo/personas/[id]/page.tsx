@@ -5,6 +5,7 @@ import { Formulario } from "@/componentes/formulario";
 import { Avatar } from "@/componentes/piezas";
 import { ajustar, enlaceDeAcceso, otorgarBadge } from "@/lib/acciones";
 import { lista, todas, una } from "@/lib/db";
+import { hoy, VIGENTE } from "@/lib/juego";
 import { exigirEquipo } from "@/lib/sesion";
 import { fechaLarga, idDe } from "@/lib/util";
 export const metadata = { title: "Persona" };
@@ -16,7 +17,7 @@ export default async function PersonaEquipo({ params }: PageProps<"/equipo/perso
   const mov = await todas<{ id: number; motivo: string; xp: number; saldo: number; dia: string }>(`SELECT id, motivo, xp, saldo, dia FROM movimientos WHERE persona_id = ? AND comunidad_id IN (${ids}) ORDER BY id DESC LIMIT 50`, id);
   // Cada organizador ve solo a quien pasó por sus comunidades.
   if (!x || (!p.es_admin && !eventos.length && !mov.length)) notFound();
-  const badges = await todas<{ id: number; nombre: string }>(`SELECT id, nombre FROM badges b WHERE comunidad_id IN (${ids}) AND NOT EXISTS (SELECT 1 FROM badges_persona WHERE badge_id = b.id AND persona_id = ?)`, id);
+  const badges = await todas<{ id: number; nombre: string }>(`SELECT id, nombre FROM badges b WHERE comunidad_id IN (${ids}) AND ${VIGENTE} AND NOT EXISTS (SELECT 1 FROM badges_persona WHERE badge_id = b.id AND persona_id = ?)`, hoy(), id);
   return (
     <main className="pagina">
       <p><Link href="/equipo/reporte">← Reporte</Link></p>

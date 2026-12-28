@@ -1,5 +1,5 @@
 import { Formulario } from "./formulario";
-import { guardarEvento, guardarReto } from "@/lib/acciones";
+import { borrar, guardarEvento, guardarReto, type Tipo } from "@/lib/acciones";
 import type { Comunidad } from "@/lib/cuentas";
 import type { Evento, Reto } from "@/lib/juego";
 import { Glifo } from "./piezas";
@@ -10,6 +10,9 @@ export function ElegirComunidad({ lista }: { lista: Comunidad[] }) {
   if (lista.length === 1) return <input type="hidden" name="comunidad" value={lista[0]!.id} />;
   return <label>Comunidad<select name="comunidad" required>{lista.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>;
 }
+/** Dos toques: abrir y confirmar. */
+export const Borrar = ({ tipo, id, children }: { tipo: Tipo; id: number; children: React.ReactNode }) =>
+  <details><summary>Borrar</summary><Formulario accion={borrar} boton="Sí, borrar" tono="segundo"><input type="hidden" name="tipo" value={tipo} /><input type="hidden" name="id" value={id} /><p>{children} Se puede restaurar desde la papelera.</p></Formulario></details>;
 export const ElegirColor = ({ valor }: { valor?: string }) =>
   <fieldset><legend>Color</legend><div className="muestras">{COLORES.map((c) => <label key={c} title={c}><input type="radio" name="color" value={c} aria-label={c} defaultChecked={c === (valor ?? "naranja")} /><span className="glifo" style={estiloTema(c)} /></label>)}</div></fieldset>;
 export const ElegirGlifo = () =>

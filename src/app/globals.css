@@ -156,3 +156,5 @@ td.d, th.d { text-align: right; }
 .proyectar { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 1.5rem; padding: 1.5rem; text-align: center; }
 .proyectar .qrcaja { width: min(78vw, 58vh); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* Al editar o borrar un badge, su ficha ocupa todo el ancho. */
+.badge:has(details[open]) { grid-column: 1 / -1; }

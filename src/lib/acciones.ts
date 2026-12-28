@@ -5,7 +5,7 @@ import * as c from "./cuentas.ts";
 import * as j from "./juego.ts";
 import { ejecutar, insertar, todas, tx, una } from "./db.ts";
 import { borrarFoto, guardarFoto } from "./fotos.ts";
-import { exigirSesion, iniciarSesion, ip, origen, rutaInterna, terminarSesion } from "./sesion.ts";
+import { exigirSesion, iniciarSesion, ip, origen, ponerVista, rutaInterna, terminarSesion } from "./sesion.ts";
 import { COLORES, GLIFOS } from "./tema.ts";
 import { Aviso, ahoraISO, codigo, MAX_ENTERO } from "./util.ts";
 
@@ -41,9 +41,8 @@ const logro = (r: j.Resultado, t: string) =>
 
 export async function registrarse(_: Estado, f: FormData): Promise<Estado> {
   const r = await hacer(async () => {
-    // En un evento todos salen por la misma IP: el límite por IP es amplio.
-    await c.limitar(`registro:${await ip()}`, 80, 60);
-    await c.limitar("registro", 300, 60);
+    // Sin límite por red: en un evento todos comparten la misma wifi. Este tope general frena a los robots.
+    await c.limitar("registro", 2000, 60);
     if (!f.get("acepto")) throw new Aviso("Para crear la cuenta tienes que aceptar el aviso de privacidad.");
     const id = await c.crearPersona({ correo: txt(f, "correo"), nombre: txt(f, "nombre"), clave: await c.cifrar(String(f.get("clave") ?? "")), ranking: !!f.get("ranking") });
     await iniciarSesion(id);
@@ -54,7 +53,7 @@ export async function registrarse(_: Estado, f: FormData): Promise<Estado> {
 }
 export async function entrar(_: Estado, f: FormData): Promise<Estado> {
   const r = await hacer(async () => {
-    await c.limitar(`entrar-ip:${await ip()}`, 150, 15);
+    await c.limitar(`entrar-ip:${await ip()}`, 1000, 15);
     await iniciarSesion(await c.comprobarClave(txt(f, "correo"), String(f.get("clave") ?? "")));
     return "";
   });
@@ -64,6 +63,11 @@ export async function entrar(_: Estado, f: FormData): Promise<Estado> {
 export async function salir() {
   await terminarSesion();
   redirect("/");
+}
+export async function cambiarVista(f: FormData) {
+  const usuario = f.get("vista") === "usuario";
+  await ponerVista(usuario);
+  redirect(usuario ? "/" : "/equipo");
 }
 export async function elegirClave(_: Estado, f: FormData): Promise<Estado> {
   const r = await hacer(async () => {
@@ -174,7 +178,7 @@ async function equipo(comunidad: number | undefined, nivel: c.Nivel) {
   return p;
 }
 const comunidadDe = async (tabla: "eventos" | "retos" | "articulos", id: number) =>
-  (await una<{ c: number }>(`SELECT comunidad_id c FROM ${tabla} WHERE id = ?`, id))?.c;
+  (await una<{ c: number }>(`SELECT comunidad_id c FROM ${tabla} WHERE id = ? AND borrado_en IS NULL`, id))?.c;
 
 export async function guardarEvento(_: Estado, f: FormData): Promise<Estado> {
   let destino = "";
@@ -199,7 +203,7 @@ export async function guardarEvento(_: Estado, f: FormData): Promise<Estado> {
 export async function guardarCharla(_: Estado, f: FormData): Promise<Estado> {
   return hacer(async () => {
     const e = await j.evento(num(f, "evento"));
-    await equipo(e?.comunidad_id, "organizar");
+    await equipo(e?.borrado ? undefined : e?.comunidad_id, "organizar");
     const dia = e!.inicio.slice(0, 10);
     const ini = `${dia}T${txt(f, "inicio", 5)}`, fin = `${dia}T${txt(f, "fin", 5)}`;
     if (ini.length !== 16 || fin.length !== 16 || fin <= ini) throw new Aviso("Revisa las horas de la charla.");
@@ -207,17 +211,6 @@ export async function guardarCharla(_: Estado, f: FormData): Promise<Estado> {
     if (id) await ejecutar("UPDATE charlas SET titulo=?,ponente=?,inicio=?,fin=? WHERE id=? AND evento_id=?", titulo, txt(f, "ponente", 120), ini, fin, id, e!.id);
     else await ejecutar("INSERT INTO charlas (evento_id,titulo,ponente,inicio,fin,qr) VALUES (?,?,?,?,?,?)", e!.id, titulo, txt(f, "ponente", 120), ini, fin, codigo(6));
     return "Charla guardada.";
-  });
-}
-export async function borrarCharla(_: Estado, f: FormData): Promise<Estado> {
-  return hacer(async () => {
-    const ch = await una<{ id: number; c: number }>("SELECT ch.id, e.comunidad_id c FROM charlas ch JOIN eventos e ON e.id = ch.evento_id WHERE ch.id = ?", num(f, "id"));
-    await equipo(ch?.c, "organizar");
-    await tx(async () => {
-      if (await una("SELECT 1 FROM asistencias_charla WHERE charla_id = ?", ch!.id)) throw new Aviso("Ya tiene asistentes: no se puede borrar.");
-      await ejecutar("DELETE FROM charlas WHERE id = ?", ch!.id);
-    });
-    return "Charla borrada.";
   });
 }
 export async function checkin(_: Estado, f: FormData): Promise<Estado> {
@@ -307,9 +300,24 @@ export async function crearBadge(_: Estado, f: FormData): Promise<Estado> {
     await equipo(comunidad, "organizar");
     const icono = txt(f, "icono"), color = txt(f, "color");
     if (!Object.hasOwn(GLIFOS, icono) || !(COLORES as string[]).includes(color)) throw new Aviso("Elige glifo y color.");
-    await ejecutar("INSERT INTO badges (clave,nombre,descripcion,icono,color,comunidad_id) VALUES (?,?,?,?,?,?)",
-      `c${comunidad}-${codigo(8)}`, obligatorio(f, "nombre", "nombre", 30), obligatorio(f, "descripcion", "descripción", 120), icono, color, comunidad);
+    await ejecutar("INSERT INTO badges (clave,nombre,descripcion,icono,color,comunidad_id,hasta) VALUES (?,?,?,?,?,?,?)",
+      `c${comunidad}-${codigo(8)}`, obligatorio(f, "nombre", "nombre", 30), obligatorio(f, "descripcion", "descripción", 120), icono, color, comunidad, plazo(f));
     return "Badge creado.";
+  });
+}
+const plazo = (f: FormData) => {
+  const v = txt(f, "hasta", 10);
+  if (v && !/^\d{4}-\d\d-\d\d$/.test(v)) throw new Aviso("Revisa la fecha límite.");
+  return v || null;
+};
+export async function guardarBadge(_: Estado, f: FormData): Promise<Estado> {
+  return hacer(async () => {
+    const b = await deTipo("badge", num(f, "id"));
+    const p = await responsable("badge", b);
+    const nombre = obligatorio(f, "nombre", "nombre", 30);
+    await ejecutar("UPDATE badges SET nombre=?, descripcion=?, hasta=? WHERE id=?", nombre, obligatorio(f, "descripcion", "descripción", 120), plazo(f), b!.id);
+    await c.anotar(p.id, "badge editado", nombre);
+    return "Badge guardado.";
   });
 }
 /** El equipo solo ve a quien pasó por sus comunidades. */
@@ -338,6 +346,44 @@ export async function ajustar(_: Estado, f: FormData): Promise<Estado> {
   });
 }
 
+/* ── Papelera: nada se elimina de verdad, solo deja de verse ── */
+
+const TIPOS = {
+  comunidad: ["comunidades", "x.id", "x.nombre"], evento: ["eventos", "x.comunidad_id", "x.titulo"], reto: ["retos", "x.comunidad_id", "x.titulo"],
+  charla: ["charlas", "(SELECT comunidad_id FROM eventos WHERE id = x.evento_id)", "x.titulo"],
+  articulo: ["articulos", "x.comunidad_id", "x.nombre"], badge: ["badges", "x.comunidad_id", "x.nombre"],
+} as const;
+export type Tipo = keyof typeof TIPOS;
+type Cosa = { id: number; c: number | null; nombre: string };
+const deTipo = (tipo: Tipo, id: number) => {
+  const [tabla, comunidad, nombre] = TIPOS[tipo];
+  return una<Cosa>(`SELECT x.id, ${comunidad} c, ${nombre} nombre FROM ${tabla} x WHERE x.id = ?`, id);
+};
+/** Las comunidades y los badges automáticos son cosa de administración; lo demás, de quien organiza. */
+async function responsable(tipo: Tipo, x: Cosa | undefined) {
+  if (!x) throw new Aviso("No encontramos eso. Vuelve a cargar la página.");
+  return tipo === "comunidad" || x.c === null ? admin() : equipo(x.c, "organizar");
+}
+async function mover(f: FormData, fecha: string | null) {
+  const tipo = txt(f, "tipo") as Tipo;
+  if (!Object.hasOwn(TIPOS, tipo)) throw new Aviso("No encontramos eso. Vuelve a cargar la página.");
+  const x = await deTipo(tipo, num(f, "id"));
+  const p = await responsable(tipo, x);
+  await ejecutar(`UPDATE ${TIPOS[tipo][0]} SET borrado_en = ? WHERE id = ?`, fecha, x!.id);
+  await c.anotar(p.id, fecha ? "borrar" : "restaurar", `${tipo} ${x!.id}: ${x!.nombre}`);
+  return x!.nombre;
+}
+export async function borrar(_: Estado, f: FormData): Promise<Estado> {
+  const r = await hacer(async () => `Borrado: ${await mover(f, ahoraISO())}. Puedes restaurarlo desde la papelera.`);
+  // Su propia página ya no existe para el equipo.
+  if (r?.ok && f.get("tipo") === "reto") redirect("/equipo/retos");
+  if (r?.ok && f.get("tipo") === "evento") redirect("/equipo");
+  return r;
+}
+export async function restaurar(_: Estado, f: FormData): Promise<Estado> {
+  return hacer(async () => `Restaurado: ${await mover(f, null)}.`);
+}
+
 /* ── Administración ── */
 
 async function admin() {
@@ -351,7 +397,8 @@ export async function crearComunidad(_: Estado, f: FormData): Promise<Estado> {
     const nombre = obligatorio(f, "nombre", "nombre", 80);
     const ciudad = obligatorio(f, "ciudad", "ciudad", 60);
     await tx(async () => {
-      if (await una("SELECT 1 FROM comunidades WHERE nombre = ?", nombre)) throw new Aviso("Ya existe una comunidad con ese nombre.");
+      const ya = await una<{ borrado_en: string | null }>("SELECT borrado_en FROM comunidades WHERE nombre = ?", nombre);
+      if (ya) throw new Aviso(ya.borrado_en ? "Ya existe una comunidad con ese nombre en la papelera. Restáurala." : "Ya existe una comunidad con ese nombre.");
       await ejecutar("INSERT INTO comunidades (nombre,tipo,ciudad) VALUES (?,?,?)", nombre, txt(f, "tipo") === "student_group" ? "student_group" : "user_group", ciudad);
     });
     await c.anotar(p.id, "comunidad", nombre);

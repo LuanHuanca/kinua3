@@ -13,7 +13,7 @@ export async function GET(_: Request, { params }: RouteContext<"/fotos/[nombre]"
     if (!perfil.publico && !p) return no();
   } else {
     const x = await una<{ persona_id: number; visible: number; c: number }>(
-      "SELECT x.persona_id, x.estado = 'aprobado' AND x.compartir = 1 visible, r.comunidad_id c FROM envios x JOIN retos r ON r.id = x.reto_id WHERE x.foto = ?", nombre);
+      "SELECT x.persona_id, x.estado = 'aprobado' AND x.compartir = 1 AND r.borrado_en IS NULL visible, r.comunidad_id c FROM envios x JOIN retos r ON r.id = x.reto_id WHERE x.foto = ?", nombre);
     if (!p || !x || !(x.visible || x.persona_id === p.id || await puede(p, x.c, "organizar"))) return no();
   }
   const foto = await leerFoto(nombre);

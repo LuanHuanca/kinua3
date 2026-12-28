@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Borrar } from "@/componentes/equipo";
 import { Formulario } from "@/componentes/formulario";
 import { Vacio } from "@/componentes/piezas";
 import { asignarRol, borrarEjemplos, crearComunidad } from "@/lib/acciones";
@@ -15,7 +16,8 @@ export default async function Comunidades() {
       {!comunidades.length && <Vacio>Crea la primera comunidad.</Vacio>}
       {comunidades.map((c) => <section className="caja" key={c.id}><p className="rotulo">{c.tipo === "user_group" ? "Builder Group" : "Student Builder Group"} · {c.ciudad}</p><h3>{c.nombre}</h3>
         <ul>{(equipo.get(c.id) ?? []).map((m, i) => <li key={i}>{m.nombre} <span className="tenue">· {m.rol}</span></li>)}</ul>
-        <details><summary>Cambiar equipo</summary><Formulario accion={asignarRol} boton="Guardar rol" limpiar><input type="hidden" name="comunidad" value={c.id} /><label>Correo de su cuenta<input type="email" name="correo" required /></label><label>Rol<select name="rol"><option value="voluntario">Voluntario: puerta y swag</option><option value="organizador">Organizador: todo en esta comunidad</option><option value="quitar">Quitar del equipo</option></select></label></Formulario></details></section>)}
+        <details><summary>Cambiar equipo</summary><Formulario accion={asignarRol} boton="Guardar rol" limpiar><input type="hidden" name="comunidad" value={c.id} /><label>Correo de su cuenta<input type="email" name="correo" required /></label><label>Rol<select name="rol"><option value="voluntario">Voluntario: puerta y swag</option><option value="organizador">Organizador: todo en esta comunidad</option><option value="quitar">Quitar del equipo</option></select></label></Formulario></details>
+        {!!p.es_admin && <Borrar tipo="comunidad" id={c.id}>Se ocultan también sus eventos, retos, swag y muro. Cada persona conserva sus puntos y badges.</Borrar>}</section>)}
       {!!p.es_admin && comunidades.some((c) => c.ejemplo) && <details className="caja"><summary>Borrar los datos de ejemplo</summary><Formulario accion={borrarEjemplos} boton="Borrar ejemplos" tono="segundo"><p>Quita las comunidades, personas y eventos inventados. Las cuentas reales se quedan, sin los puntos de esos eventos.</p><label>Escribe BORRAR<input name="confirmar" autoComplete="off" /></label></Formulario></details>}
     </main>
   );
