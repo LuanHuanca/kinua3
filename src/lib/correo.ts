@@ -18,7 +18,7 @@ export async function enviarCorreo(para: string, asunto: string, texto: string) 
   try {
     await smtp(para, asunto, texto);
   } catch (e) {
-    console.error("No se pudo enviar el correo:", e instanceof Error ? e.message : e);
+    console.error("No se pudo enviar el correo:", e instanceof Error ? e.message || (e as { code?: string }).code : e);
     throw new Aviso("No pudimos enviar el correo. Espera unos minutos y vuelve a probar.");
   }
 }
