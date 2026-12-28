@@ -18,3 +18,10 @@ datos/
 .amplify/
 .secrets/
 amplify.local.json
+
+# Terraform: el estado se queda en la máquina de quien lo ejecuta
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
