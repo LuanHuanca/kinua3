@@ -3,16 +3,16 @@ import { Avatar, Pestanas, Vacio } from "@/componentes/piezas";
 import { todas } from "@/lib/db";
 import { evento, ranking } from "@/lib/juego";
 import { exigirSesion } from "@/lib/sesion";
-import { horaLocal } from "@/lib/util";
+import { horaLocal, idDe } from "@/lib/util";
 export const metadata = { title: "Ranking" };
 export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
   const p = await exigirSesion("/ranking");
   const q = await searchParams;
-  const e = evento(Number(q.evento) || 0), ev = e?.publicado ? e : undefined;
-  const comunidades = todas<{ id: number; nombre: string }>("SELECT id, nombre FROM comunidades ORDER BY nombre");
+  const e = await evento(idDe(q.evento)), ev = e?.publicado ? e : undefined;
+  const comunidades = await todas<{ id: number; nombre: string }>("SELECT id, nombre FROM comunidades ORDER BY nombre");
   const com = ev ? undefined : comunidades.find((c) => c.id === Number(q.comunidad));
   const anio = horaLocal().slice(0, 4);
-  const lista = ranking({ anio, evento: ev?.id, comunidad: com?.id }, 10000);
+  const lista = await ranking({ anio, evento: ev?.id, comunidad: com?.id }, 10000);
   const mio = lista.find((x) => x.id === p.id);
   return (
     <main className="pagina">

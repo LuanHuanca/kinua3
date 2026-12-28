@@ -8,18 +8,18 @@ import { puede } from "@/lib/cuentas";
 import { todas, una } from "@/lib/db";
 import { enCurso, evento } from "@/lib/juego";
 import { exigirEquipo, origen } from "@/lib/sesion";
-import { normalizar } from "@/lib/util";
+import { idDe, normalizar } from "@/lib/util";
 
 export default async function Puerta({ params, searchParams }: PageProps<"/equipo/eventos/[id]/puerta">) {
   const { p } = await exigirEquipo();
-  const e = evento(Number((await params).id) || 0);
-  if (!e || !puede(p, e.comunidad_id, "atender")) notFound();
+  const e = await evento(idDe((await params).id));
+  if (!e || !await puede(p, e.comunidad_id, "atender")) notFound();
   const q = String((await searchParams).q ?? "").trim().slice(0, 60), n = normalizar(q);
-  const abierto = enCurso(e), organiza = puede(p, e.comunidad_id, "organizar");
-  const gente = n.length < 2 ? [] : todas<{ id: number; nombre: string; foto: string | null; qr: string; correo: string; ya: number }>(
-    "SELECT p.id, p.nombre, p.foto, p.qr, p.correo, EXISTS (SELECT 1 FROM participaciones WHERE persona_id = p.id AND evento_id = ?) ya FROM personas p ORDER BY p.nombre", e.id)
+  const abierto = enCurso(e), organiza = await puede(p, e.comunidad_id, "organizar");
+  const gente = n.length < 2 ? [] : (await todas<{ id: number; nombre: string; foto: string | null; qr: string; correo: string; ya: number }>(
+    "SELECT p.id, p.nombre, p.foto, p.qr, p.correo, EXISTS (SELECT 1 FROM participaciones WHERE persona_id = p.id AND evento_id = ?) ya FROM personas p ORDER BY p.nombre", e.id))
     .filter((x) => normalizar(x.nombre).includes(n) || x.qr === q.toUpperCase() || x.correo === n).slice(0, 15);
-  const dentro = una<{ n: number }>("SELECT count(*) n FROM participaciones WHERE evento_id = ?", e.id)!.n;
+  const dentro = (await una<{ n: number }>("SELECT count(*) n FROM participaciones WHERE evento_id = ?", e.id))!.n;
   return (
     <main className="pagina">
       <section className="pila"><p>{organiza ? <Link href={`/equipo/eventos/${e.id}`}>← Volver al evento</Link> : <Link href="/equipo">← Equipo</Link>}</p><h1>Puerta</h1><p>{e.titulo}</p><p><span className="chapa si">{dentro} adentro</span></p>

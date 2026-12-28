@@ -1,66 +1,53 @@
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { mkdirSync } from "node:fs";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { join, resolve } from "node:path";
-import { MIGRACIONES } from "./esquema.ts";
 
+/* Dos motores con el mismo SQL: SQLite en un servidor propio y PostgreSQL en Amplify. */
+
+export type V = string | number | null;
+type Fila = Record<string, unknown>;
+export type Conexion = {
+  todas(sql: string, p: V[]): Promise<Fila[]>;
+  ejecutar(sql: string, p: V[]): Promise<number>;
+};
+export type Motor = Conexion & { tx<T>(fn: (c: Conexion) => Promise<T>): Promise<T>; cerrar(): Promise<void> };
+
+/** Lo fija la compilación para Amplify (`npm run build:amplify`). */
+export const enNube = () => process.env.KINUA_NUBE === "1";
 export const carpetaDatos = () => resolve(/* turbopackIgnore: true */ process.env.KINUA_DATOS || "./datos");
 export const carpetaFotos = () => join(carpetaDatos(), "fotos");
 
-const global_ = globalThis as unknown as { kinuaDb?: DatabaseSync; kinuaTx?: number };
+const global_ = globalThis as unknown as { kinuaMotor?: Promise<Motor>; kinuaTx?: AsyncLocalStorage<Conexion> };
+const enTx = (global_.kinuaTx ??= new AsyncLocalStorage<Conexion>());
 
-export function db(): DatabaseSync {
-  if (global_.kinuaDb) return global_.kinuaDb;
-  let ruta = ":memory:";
-  if (process.env.KINUA_DATOS !== ":memory:") {
-    mkdirSync(carpetaFotos(), { recursive: true, mode: 0o700 });
-    ruta = join(carpetaDatos(), "kinua.db");
-  }
-  const d = new DatabaseSync(ruta);
-  d.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;");
-  migrar(d);
-  global_.kinuaDb = d;
-  return d;
+async function abrir(): Promise<Motor> {
+  const url = process.env.KINUA_PG;
+  if (url || process.env.AMPLIFY_DATABASE_HOST) return (await import("./db-pg.ts")).motorPostgres(url);
+  // En la nube el disco se borra: mejor fallar que perder datos en silencio.
+  if (enNube()) throw new Error("Falta la base de datos: agrega el backend a la aplicación de Amplify y vuelve a desplegar.");
+  return (await import("./db-sqlite.ts")).motorSqlite(process.env.KINUA_DATOS === ":memory:" ? ":memory:" : carpetaDatos());
+}
+function motor(): Promise<Motor> {
+  return (global_.kinuaMotor ??= abrir().catch((e) => { global_.kinuaMotor = undefined; throw e; }));
+}
+const conexion = async (): Promise<Conexion> => enTx.getStore() ?? (await motor());
+
+export const todas = async <T>(sql: string, ...p: V[]): Promise<T[]> => (await (await conexion()).todas(sql, p)) as T[];
+export const una = async <T>(sql: string, ...p: V[]): Promise<T | undefined> => (await todas<T>(sql, ...p))[0];
+export const ejecutar = async (sql: string, ...p: V[]) => ({ cambios: await (await conexion()).ejecutar(sql, p) });
+/** Inserta una fila y devuelve su id. */
+export const insertar = async (sql: string, ...p: V[]): Promise<number> => (await una<{ id: number }>(`${sql} RETURNING id`, ...p))!.id;
+
+/** Todo o nada, y de una en una. Las llamadas anidadas se suman a la transacción de fuera. */
+export async function tx<T>(fn: () => Promise<T>): Promise<T> {
+  if (enTx.getStore()) return fn();
+  return (await motor()).tx((c) => enTx.run(c, fn));
+}
+/** Para scripts y pruebas: sin esto, PostgreSQL mantiene vivo el proceso. */
+export async function cerrar() {
+  const m = global_.kinuaMotor;
+  global_.kinuaMotor = undefined;
+  await (await m)?.cerrar();
 }
 
-function migrar(d: DatabaseSync) {
-  d.exec("BEGIN IMMEDIATE");
-  try {
-    const { user_version: v } = d.prepare("PRAGMA user_version").get() as { user_version: number };
-    for (const sql of MIGRACIONES.slice(v)) d.exec(sql);
-    d.exec(`PRAGMA user_version = ${MIGRACIONES.length}`);
-    d.exec("COMMIT");
-  } catch (e) {
-    d.exec("ROLLBACK");
-    throw e;
-  }
-}
-
-type V = SQLInputValue;
-// Se copia a un objeto normal: los de SQLite no tienen prototipo y React no los serializa.
-export const una = <T>(sql: string, ...p: V[]): T | undefined => {
-  const f = db().prepare(sql).get(...p);
-  return f ? ({ ...f } as T) : undefined;
-};
-export const todas = <T>(sql: string, ...p: V[]): T[] => db().prepare(sql).all(...p).map((f) => ({ ...f }) as T);
-export const ejecutar = (sql: string, ...p: V[]) => {
-  const r = db().prepare(sql).run(...p);
-  return { id: Number(r.lastInsertRowid), cambios: Number(r.changes) };
-};
-
-/** Todo o nada. Las llamadas anidadas se suman a la transacción de fuera. */
-export function tx<T>(fn: () => T): T {
-  if (global_.kinuaTx) return fn();
-  const d = db();
-  d.exec("BEGIN IMMEDIATE");
-  global_.kinuaTx = 1;
-  try {
-    const r = fn();
-    d.exec("COMMIT");
-    return r;
-  } catch (e) {
-    d.exec("ROLLBACK");
-    throw e;
-  } finally {
-    global_.kinuaTx = 0;
-  }
-}
+/** Lista de ids para `IN (…)`. Solo deja pasar enteros. */
+export const lista = (ids: number[]) => ids.filter(Number.isSafeInteger).join(",") || "NULL";

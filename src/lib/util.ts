@@ -15,6 +15,11 @@ export function sumarMin(local: string, min: number): string {
   return new Date(Date.parse(local + "Z") + min * 60_000).toISOString().slice(0, 16);
 }
 
+/** El entero más grande que admiten las columnas de PostgreSQL. */
+export const MAX_ENTERO = 2_147_483_647;
+/** Un id que llega en la dirección. Lo que no lo sea vale 0, que no existe. */
+export const idDe = (v: unknown) => { const n = Number(v); return Number.isInteger(n) && n > 0 && n <= MAX_ENTERO ? n : 0; };
+
 export const ahoraISO = () => new Date().toISOString();
 export const sha256 = (t: string | Buffer) => createHash("sha256").update(t).digest("hex");
 export const token = () => randomBytes(32).toString("base64url");

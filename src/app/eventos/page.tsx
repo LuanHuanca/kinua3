@@ -7,9 +7,9 @@ export const metadata = { title: "Eventos" };
 export default async function Eventos({ searchParams }: PageProps<"/eventos">) {
   const pasados = (await searchParams).ver === "pasados";
   const p = await yo();
-  const mios = new Set(p ? todas<{ e: number }>("SELECT evento_id e FROM participaciones WHERE persona_id = ?", p.id).map((x) => x.e) : []);
+  const mios = new Set(p ? (await todas<{ e: number }>("SELECT evento_id e FROM participaciones WHERE persona_id = ?", p.id)).map((x) => x.e) : []);
   const ahora = horaLocal();
-  const lista = eventosPublicados().filter((e) => (e.fin < ahora) === pasados);
+  const lista = (await eventosPublicados()).filter((e) => (e.fin < ahora) === pasados);
   if (!pasados) lista.reverse();
   return (
     <main className="pagina">

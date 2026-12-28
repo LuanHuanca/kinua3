@@ -4,7 +4,7 @@ import { verAcceso } from "@/lib/cuentas";
 export const metadata = { title: "Elegir contraseña", referrer: "no-referrer" as const };
 export default async function Acceso({ params }: PageProps<"/acceso/[token]">) {
   const { token } = await params;
-  const p = verAcceso(token);
+  const p = await verAcceso(token);
   if (!p) return <main className="pagina"><h1>Este enlace ya no sirve</h1><p>Se usa una sola vez y vence a las 48 horas. Pide otro a un administrador.</p></main>;
   return (
     <main className="pagina">

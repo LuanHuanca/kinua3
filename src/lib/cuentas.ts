@@ -1,5 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { ejecutar, todas, tx, una } from "./db.ts";
+import { ejecutar, insertar, todas, tx, una } from "./db.ts";
 import { Aviso, ahoraISO, codigo, normalizar, sha256, token } from "./util.ts";
 
 export type Persona = {
@@ -27,13 +27,13 @@ async function coincide(clave: string, guardada: string | null | undefined): Pro
 }
 
 /** Falla si ya hubo `max` intentos en la ventana; si no, apunta este. */
-export function limitar(clave: string, max: number, minutos: number) {
+export async function limitar(clave: string, max: number, minutos: number) {
   const ahora = Date.now();
-  tx(() => {
-    ejecutar("DELETE FROM intentos WHERE en < ?", ahora - DIA);
-    const n = una<{ n: number }>("SELECT count(*) n FROM intentos WHERE clave = ? AND en > ?", clave, ahora - minutos * 60_000)!.n;
+  await tx(async () => {
+    await ejecutar("DELETE FROM intentos WHERE en < ?", ahora - DIA);
+    const n = (await una<{ n: number }>("SELECT count(*) n FROM intentos WHERE clave = ? AND en > ?", clave, ahora - minutos * 60_000))!.n;
     if (n >= max) throw new Aviso("Demasiados intentos. Espera unos minutos y vuelve a probar.");
-    ejecutar("INSERT INTO intentos VALUES (?, ?)", clave, ahora);
+    await ejecutar("INSERT INTO intentos VALUES (?, ?)", clave, ahora);
   });
 }
 
@@ -48,31 +48,33 @@ export function limpiarNombre(n: string): string {
   return nombre;
 }
 
-export function crearPersona(d: { correo: string; nombre: string; clave: string | null; ranking?: boolean; ejemplo?: boolean }): number {
+export async function crearPersona(d: { correo: string; nombre: string; clave: string | null; ranking?: boolean; ejemplo?: boolean }): Promise<number> {
   const correo = limpiarCorreo(d.correo);
   const nombre = limpiarNombre(d.nombre);
-  if (una("SELECT 1 FROM personas WHERE correo = ?", correo)) throw new Aviso("Ese correo ya tiene cuenta. Entra con tu contraseña.");
   const base = normalizar(nombre).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "persona";
-  return ejecutar(
-    "INSERT INTO personas (correo,nombre,clave,slug,qr,en_ranking,ejemplo,creado_en) VALUES (?,?,?,?,?,?,?,?)",
-    correo, nombre, d.clave, `${base}-${codigo(5).toLowerCase()}`, codigo(8), d.ranking ? 1 : 0, d.ejemplo ? 1 : 0, ahoraISO(),
-  ).id;
+  return tx(async () => {
+    if (await una("SELECT 1 FROM personas WHERE correo = ?", correo)) throw new Aviso("Ese correo ya tiene cuenta. Entra con tu contraseña.");
+    return insertar(
+      "INSERT INTO personas (correo,nombre,clave,slug,qr,en_ranking,ejemplo,creado_en) VALUES (?,?,?,?,?,?,?,?)",
+      correo, nombre, d.clave, `${base}-${codigo(5).toLowerCase()}`, codigo(8), d.ranking ? 1 : 0, d.ejemplo ? 1 : 0, ahoraISO(),
+    );
+  });
 }
 
 export async function comprobarClave(correoCrudo: string, clave: string): Promise<number> {
   const correo = correoCrudo.trim().toLowerCase().slice(0, 200);
-  limitar(`entrar:${correo}`, 10, 15);
-  const p = una<{ id: number; clave: string | null }>("SELECT id, clave FROM personas WHERE correo = ?", correo);
+  await limitar(`entrar:${correo}`, 10, 15);
+  const p = await una<{ id: number; clave: string | null }>("SELECT id, clave FROM personas WHERE correo = ?", correo);
   if (!(await coincide(clave, p?.clave))) throw new Aviso("El correo o la contraseña no coinciden.");
-  ejecutar("DELETE FROM intentos WHERE clave = ?", `entrar:${correo}`);
+  await ejecutar("DELETE FROM intentos WHERE clave = ?", `entrar:${correo}`);
   return p!.id;
 }
 
 export const DIAS_SESION = 60;
-export function abrirSesion(personaId: number): string {
+export async function abrirSesion(personaId: number): Promise<string> {
   const t = token();
-  ejecutar("DELETE FROM sesiones WHERE vence < ?", Date.now());
-  ejecutar("INSERT INTO sesiones VALUES (?,?,?)", sha256(t), personaId, Date.now() + DIAS_SESION * DIA);
+  await ejecutar("DELETE FROM sesiones WHERE vence < ?", Date.now());
+  await ejecutar("INSERT INTO sesiones VALUES (?,?,?)", sha256(t), personaId, Date.now() + DIAS_SESION * DIA);
   return t;
 }
 export const personaDeSesion = (t: string) =>
@@ -80,22 +82,22 @@ export const personaDeSesion = (t: string) =>
 export const cerrarSesion = (t: string) => ejecutar("DELETE FROM sesiones WHERE hash = ?", sha256(t));
 
 /** Enlace de un solo uso para elegir contraseña. Vale 48 horas. */
-export function crearAcceso(personaId: number): string {
+export async function crearAcceso(personaId: number): Promise<string> {
   const t = token();
-  ejecutar("DELETE FROM accesos WHERE persona_id = ? OR vence < ?", personaId, Date.now());
-  ejecutar("INSERT INTO accesos VALUES (?,?,?)", sha256(t), personaId, Date.now() + 2 * DIA);
+  await ejecutar("DELETE FROM accesos WHERE persona_id = ? OR vence < ?", personaId, Date.now());
+  await ejecutar("INSERT INTO accesos VALUES (?,?,?)", sha256(t), personaId, Date.now() + 2 * DIA);
   return t;
 }
 export const verAcceso = (t: string) =>
   una<{ id: number; nombre: string }>("SELECT p.id, p.nombre FROM accesos a JOIN personas p ON p.id = a.persona_id WHERE a.hash = ? AND a.vence > ?", sha256(t), Date.now());
 export async function usarAcceso(t: string, clave: string): Promise<number> {
   const hash = await cifrar(clave);
-  return tx(() => {
-    const p = verAcceso(t);
+  return tx(async () => {
+    const p = await verAcceso(t);
     if (!p) throw new Aviso("El enlace ya se usó o venció. Pide otro al equipo.");
-    ejecutar("UPDATE personas SET clave = ? WHERE id = ?", hash, p.id);
-    ejecutar("DELETE FROM accesos WHERE persona_id = ?", p.id);
-    ejecutar("DELETE FROM sesiones WHERE persona_id = ?", p.id);
+    await ejecutar("UPDATE personas SET clave = ? WHERE id = ?", hash, p.id);
+    await ejecutar("DELETE FROM accesos WHERE persona_id = ?", p.id);
+    await ejecutar("DELETE FROM sesiones WHERE persona_id = ?", p.id);
     return p.id;
   });
 }
@@ -104,16 +106,16 @@ export async function usarAcceso(t: string, clave: string): Promise<number> {
 export type Nivel = "organizar" | "atender";
 export type Comunidad = { id: number; nombre: string; tipo: "user_group" | "student_group"; ciudad: string; pais: string; zona: string; ejemplo: number };
 
-export function comunidadesDe(p: Pick<Persona, "id" | "es_admin">, nivel: Nivel): Comunidad[] {
+export async function comunidadesDe(p: Pick<Persona, "id" | "es_admin">, nivel: Nivel): Promise<Comunidad[]> {
   if (p.es_admin) return todas<Comunidad>("SELECT * FROM comunidades ORDER BY nombre");
   return todas<Comunidad>(
     `SELECT c.* FROM comunidades c JOIN membresias m ON m.comunidad_id = c.id
      WHERE m.persona_id = ? AND (m.rol = 'organizador' OR ? = 'atender') ORDER BY c.nombre`, p.id, nivel);
 }
-export const puede = (p: Pick<Persona, "id" | "es_admin">, comunidadId: number, nivel: Nivel) =>
-  comunidadesDe(p, nivel).some((c) => c.id === comunidadId);
-export function exigir(p: Pick<Persona, "id" | "es_admin">, comunidadId: number, nivel: Nivel) {
-  if (!puede(p, comunidadId, nivel)) throw new Aviso("No tienes permiso para hacer esto en esa comunidad.");
+export const puede = async (p: Pick<Persona, "id" | "es_admin">, comunidadId: number, nivel: Nivel) =>
+  (await comunidadesDe(p, nivel)).some((c) => c.id === comunidadId);
+export async function exigir(p: Pick<Persona, "id" | "es_admin">, comunidadId: number, nivel: Nivel) {
+  if (!await puede(p, comunidadId, nivel)) throw new Aviso("No tienes permiso para hacer esto en esa comunidad.");
 }
 export const anotar = (personaId: number | null, accion: string, detalle: string) =>
   ejecutar("INSERT INTO auditoria (persona_id,accion,detalle,en) VALUES (?,?,?,?)", personaId, accion, detalle, ahoraISO());

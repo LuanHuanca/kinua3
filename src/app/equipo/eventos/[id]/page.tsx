@@ -8,15 +8,15 @@ import { puede } from "@/lib/cuentas";
 import { todas } from "@/lib/db";
 import { evento, type Charla } from "@/lib/juego";
 import { exigirEquipo } from "@/lib/sesion";
-import { hora } from "@/lib/util";
+import { hora, idDe } from "@/lib/util";
 
 export default async function EventoEquipo({ params }: PageProps<"/equipo/eventos/[id]">) {
   const { p } = await exigirEquipo("organizar");
-  const e = evento(Number((await params).id) || 0);
-  if (!e || !puede(p, e.comunidad_id, "organizar")) notFound();
-  const charlas = todas<Charla & { fueron: number; nota: number | null }>("SELECT ch.*, (SELECT count(*) FROM asistencias_charla WHERE charla_id = ch.id) fueron, (SELECT round(avg(nota),1) FROM evaluaciones WHERE charla_id = ch.id) nota FROM charlas ch WHERE evento_id = ? ORDER BY inicio", e.id);
-  const opiniones = Map.groupBy(todas<{ charla_id: number; nota: number; comentario: string }>("SELECT v.charla_id, v.nota, v.comentario FROM evaluaciones v JOIN charlas c ON c.id = v.charla_id WHERE c.evento_id = ? AND v.comentario <> '' ORDER BY random()", e.id), (x) => x.charla_id);
-  const gente = todas<{ id: number; nombre: string; papel: string }>("SELECT p.id, p.nombre, x.papel FROM participaciones x JOIN personas p ON p.id = x.persona_id WHERE x.evento_id = ? ORDER BY p.nombre", e.id);
+  const e = await evento(idDe((await params).id));
+  if (!e || !await puede(p, e.comunidad_id, "organizar")) notFound();
+  const charlas = await todas<Charla & { fueron: number; nota: number | null }>("SELECT ch.*, (SELECT count(*) FROM asistencias_charla WHERE charla_id = ch.id) fueron, (SELECT round(avg(nota),1) FROM evaluaciones WHERE charla_id = ch.id) nota FROM charlas ch WHERE evento_id = ? ORDER BY inicio", e.id);
+  const opiniones = Map.groupBy(await todas<{ charla_id: number; nota: number; comentario: string }>("SELECT v.charla_id, v.nota, v.comentario FROM evaluaciones v JOIN charlas c ON c.id = v.charla_id WHERE c.evento_id = ? AND v.comentario <> '' ORDER BY random()", e.id), (x) => x.charla_id);
+  const gente = await todas<{ id: number; nombre: string; papel: string }>("SELECT p.id, p.nombre, x.papel FROM participaciones x JOIN personas p ON p.id = x.persona_id WHERE x.evento_id = ? ORDER BY p.nombre", e.id);
   const Campos = ({ ch }: { ch?: Charla }) => <><input type="hidden" name="evento" value={e.id} />{ch && <input type="hidden" name="id" value={ch.id} />}
     <label>Título<input name="titulo" required maxLength={150} defaultValue={ch?.titulo} /></label><label>Ponente<input name="ponente" maxLength={120} defaultValue={ch?.ponente} /></label>
     <div className="dos"><label>Empieza<input type="time" name="inicio" required defaultValue={ch && hora(ch.inicio)} /></label><label>Termina<input type="time" name="fin" required defaultValue={ch && hora(ch.fin)} /></label></div></>;

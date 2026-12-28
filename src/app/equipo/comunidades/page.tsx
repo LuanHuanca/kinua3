@@ -7,7 +7,7 @@ import { exigirEquipo } from "@/lib/sesion";
 export const metadata = { title: "Comunidades" };
 export default async function Comunidades() {
   const { p, comunidades } = await exigirEquipo("organizar");
-  const equipo = Map.groupBy(todas<{ c: number; nombre: string; rol: string }>("SELECT m.comunidad_id c, p.nombre, m.rol FROM membresias m JOIN personas p ON p.id = m.persona_id ORDER BY m.rol, p.nombre"), (x) => x.c);
+  const equipo = Map.groupBy(await todas<{ c: number; nombre: string; rol: string }>("SELECT m.comunidad_id c, p.nombre, m.rol FROM membresias m JOIN personas p ON p.id = m.persona_id ORDER BY m.rol, p.nombre"), (x) => x.c);
   return (
     <main className="pagina">
       <section className="pila"><p><Link href="/equipo">← Equipo</Link></p><h1>Comunidades</h1></section>

@@ -2,19 +2,19 @@ import Link from "next/link";
 import { Formulario } from "@/componentes/formulario";
 import { Vacio } from "@/componentes/piezas";
 import { decidir, ocultar } from "@/lib/acciones";
-import { todas } from "@/lib/db";
+import { lista, todas } from "@/lib/db";
 import { exigirEquipo } from "@/lib/sesion";
 export const metadata = { title: "Revisión" };
 type Fila = { id: number; texto: string; enlace: string; foto: string | null; compartir: number; persona: string; reto: string; puntos: number; descripcion: string; repetida: number };
 export default async function Revision() {
   const { comunidades } = await exigirEquipo("organizar");
-  const ids = JSON.stringify(comunidades.map((c) => c.id));
-  const pend = todas<Fila>(`SELECT x.id, x.texto, x.enlace, x.foto, x.compartir, p.nombre persona, r.titulo reto, r.puntos, r.descripcion,
+  const ids = lista(comunidades.map((c) => c.id));
+  const pend = await todas<Fila>(`SELECT x.id, x.texto, x.enlace, x.foto, x.compartir, p.nombre persona, r.titulo reto, r.puntos, r.descripcion,
     x.foto_hash IS NOT NULL AND EXISTS (SELECT 1 FROM envios y WHERE y.foto_hash = x.foto_hash AND y.id <> x.id) repetida
     FROM envios x JOIN personas p ON p.id = x.persona_id JOIN retos r ON r.id = x.reto_id
-    WHERE x.estado = 'pendiente' AND r.comunidad_id IN (SELECT value FROM json_each(?)) ORDER BY x.id LIMIT 30`, ids);
-  const visibles = todas<{ id: number; persona: string; reto: string }>(`SELECT x.id, p.nombre persona, r.titulo reto FROM envios x JOIN personas p ON p.id = x.persona_id JOIN retos r ON r.id = x.reto_id
-    WHERE x.estado = 'aprobado' AND x.compartir = 1 AND r.comunidad_id IN (SELECT value FROM json_each(?)) ORDER BY x.id DESC LIMIT 30`, ids);
+    WHERE x.estado = 'pendiente' AND r.comunidad_id IN (${ids}) ORDER BY x.id LIMIT 30`);
+  const visibles = await todas<{ id: number; persona: string; reto: string }>(`SELECT x.id, p.nombre persona, r.titulo reto FROM envios x JOIN personas p ON p.id = x.persona_id JOIN retos r ON r.id = x.reto_id
+    WHERE x.estado = 'aprobado' AND x.compartir = 1 AND r.comunidad_id IN (${ids}) ORDER BY x.id DESC LIMIT 30`);
   return (
     <main className="pagina">
       <section className="pila"><p><Link href="/equipo">← Equipo</Link></p><h1>Revisión</h1></section>

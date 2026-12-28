@@ -7,20 +7,20 @@ import { todas, una } from "@/lib/db";
 import { evento, retosVisibles, type Charla } from "@/lib/juego";
 import { yo } from "@/lib/sesion";
 import { estiloTema } from "@/lib/tema";
-import { fechaLarga, hora } from "@/lib/util";
+import { fechaLarga, hora, idDe } from "@/lib/util";
 
 export default async function PaginaEvento({ params }: PageProps<"/eventos/[id]">) {
-  const e = evento(Number((await params).id) || 0);
+  const e = await evento(idDe((await params).id));
   if (!e?.publicado) notFound();
   const p = await yo();
   const yoId = p?.id ?? 0;
-  const presente = una<{ papel: string }>("SELECT papel FROM participaciones WHERE persona_id = ? AND evento_id = ?", yoId, e.id);
-  const charlas = todas<Charla & { fui: number; nota: number | null; comentario: string | null }>(
+  const presente = await una<{ papel: string }>("SELECT papel FROM participaciones WHERE persona_id = ? AND evento_id = ?", yoId, e.id);
+  const charlas = await todas<Charla & { fui: number; nota: number | null; comentario: string | null }>(
     `SELECT ch.*, a.persona_id IS NOT NULL fui, v.nota, v.comentario FROM charlas ch
      LEFT JOIN asistencias_charla a ON a.charla_id = ch.id AND a.persona_id = ?1
      LEFT JOIN evaluaciones v ON v.charla_id = ch.id AND v.persona_id = ?1 WHERE ch.evento_id = ?2 ORDER BY ch.inicio`, yoId, e.id);
-  const retos = retosVisibles().filter((r) => r.evento_id === e.id);
-  const estados = new Map(todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", yoId).map((x) => [x.reto_id, x.estado]));
+  const retos = (await retosVisibles()).filter((r) => r.evento_id === e.id);
+  const estados = new Map((await todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", yoId)).map((x) => [x.reto_id, x.estado]));
   return (
     <main className="pagina" style={estiloTema(e.color)}>
       <section className="pila">

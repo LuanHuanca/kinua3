@@ -1,4 +1,4 @@
-import { ejecutar, todas, tx, una } from "./db.ts";
+import { ejecutar, insertar, lista, todas, tx, una } from "./db.ts";
 import { anotar, limitar } from "./cuentas.ts";
 import { Aviso, ahoraISO, horaLocal, normalizar, sumarMin } from "./util.ts";
 
@@ -56,8 +56,8 @@ type Premio = {
   puntos: number; motivo: string; por?: number | null; zona: string;
 };
 /** Suma puntos una sola vez por acción y referencia. Devuelve lo sumado (0 si ya estaba). */
-export function premiar(p: Premio): number {
-  const { cambios } = ejecutar(
+export async function premiar(p: Premio): Promise<number> {
+  const { cambios } = await ejecutar(
     `INSERT INTO movimientos (persona_id,comunidad_id,evento_id,accion,referencia,xp,saldo,motivo,dia,creado_por,creado_en)
      VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (persona_id,accion,referencia) DO NOTHING`,
     p.persona, p.comunidad, p.evento ?? null, p.accion, String(p.referencia), p.puntos, p.puntos, p.motivo,
@@ -65,107 +65,107 @@ export function premiar(p: Premio): number {
   return cambios ? p.puntos : 0;
 }
 
-export const saldoEn = (persona: number, comunidad: number) =>
-  una<{ s: number }>("SELECT coalesce(sum(saldo),0) s FROM movimientos WHERE persona_id = ? AND comunidad_id = ?", persona, comunidad)!.s;
+export const saldoEn = async (persona: number, comunidad: number) =>
+  (await una<{ s: number }>("SELECT coalesce(sum(saldo),0) s FROM movimientos WHERE persona_id = ? AND comunidad_id = ?", persona, comunidad))!.s;
 export const saldos = (persona: number) =>
   todas<{ id: number; nombre: string; saldo: number }>(
     `SELECT c.id, c.nombre, sum(m.saldo) saldo FROM movimientos m JOIN comunidades c ON c.id = m.comunidad_id
      WHERE m.persona_id = ? GROUP BY c.id ORDER BY saldo DESC`, persona);
-export const xpDelAnio = (persona: number, anio: string) =>
-  una<{ s: number }>("SELECT coalesce(sum(xp),0) s FROM movimientos WHERE persona_id = ? AND dia BETWEEN ? AND ?", persona, `${anio}-01-01`, `${anio}-12-31`)!.s;
+export const xpDelAnio = async (persona: number, anio: string) =>
+  (await una<{ s: number }>("SELECT coalesce(sum(xp),0) s FROM movimientos WHERE persona_id = ? AND dia BETWEEN ? AND ?", persona, `${anio}-01-01`, `${anio}-12-31`))!.s;
 
 /* ── Asistencia ── */
 
 export type Resultado = { nuevo: boolean; puntos: number; badges: string[] };
 
-function premiarPapel(persona: number, e: Evento, papel: string, por: number | null): number {
+async function premiarPapel(persona: number, e: Evento, papel: string, por: number | null): Promise<number> {
   if (papel !== "voluntario" && papel !== "speaker") return 0;
-  return premiar({
+  return await premiar({
     persona, comunidad: e.comunidad_id, evento: e.id, accion: papel, referencia: e.id, puntos: PUNTOS[papel],
     motivo: `${papel === "speaker" ? "Speaker" : "Voluntario"} en ${e.titulo}`, por, zona: e.zona,
   });
 }
 
 /** Check-in hecho por el equipo. `forzar` permite registrar a mano fuera de horario. */
-export function hacerCheckin(persona: number, eventoId: number, por: number | null, o: { papel?: string; forzar?: boolean } = {}): Resultado {
-  return tx(() => {
-    const e = evento(eventoId);
+export async function hacerCheckin(persona: number, eventoId: number, por: number | null, o: { papel?: string; forzar?: boolean } = {}): Promise<Resultado> {
+  return tx(async () => {
+    const e = await evento(eventoId);
     if (!e) throw new Aviso("Ese evento no existe.");
     if (!o.forzar && !enCurso(e)) throw new Aviso("El check-in abre 3 horas antes del evento y cierra 2 horas después.");
     if (o.forzar && horaLocal(e.zona) < sumarMin(e.inicio, -180)) throw new Aviso("Ese evento todavía no empezó.");
     const papel = o.papel ?? "asistente";
-    const { cambios } = ejecutar(
+    const { cambios } = await ejecutar(
       "INSERT INTO participaciones VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", persona, eventoId, papel, ahoraISO(), por);
     if (!cambios) return { nuevo: false, puntos: 0, badges: [] };
-    let puntos = premiar({
+    let puntos = await premiar({
       persona, comunidad: e.comunidad_id, evento: e.id, accion: "checkin", referencia: e.id,
       puntos: PUNTOS.checkin, motivo: `Asististe a ${e.titulo}`, por, zona: e.zona,
     });
-    puntos += premiarPapel(persona, e, papel, por);
-    return { nuevo: true, puntos, badges: evaluarBadges(persona) };
+    puntos += await premiarPapel(persona, e, papel, por);
+    return { nuevo: true, puntos, badges: await evaluarBadges(persona) };
   });
 }
 
-export function cambiarPapel(persona: number, eventoId: number, papel: "asistente" | "voluntario" | "speaker", por: number) {
-  tx(() => {
-    const e = evento(eventoId);
-    const { cambios } = ejecutar("UPDATE participaciones SET papel = ? WHERE persona_id = ? AND evento_id = ?", papel, persona, eventoId);
+export async function cambiarPapel(persona: number, eventoId: number, papel: "asistente" | "voluntario" | "speaker", por: number) {
+  await tx(async () => {
+    const e = await evento(eventoId);
+    const { cambios } = await ejecutar("UPDATE participaciones SET papel = ? WHERE persona_id = ? AND evento_id = ?", papel, persona, eventoId);
     if (!e || !cambios) throw new Aviso("Esa persona todavía no hizo check-in.");
     // Si el papel anterior ya se pagó por error, se compensa y se puede volver a dar.
-    for (const m of todas<{ id: number; accion: string; xp: number }>(
+    for (const m of await todas<{ id: number; accion: string; xp: number }>(
       `SELECT id, accion, xp FROM movimientos WHERE persona_id = ? AND evento_id = ? AND accion IN ('voluntario','speaker') AND accion <> ? AND referencia = ?`,
       persona, eventoId, papel, String(eventoId))) {
-      premiar({ persona, comunidad: e.comunidad_id, evento: e.id, accion: "correccion", referencia: m.id, puntos: -m.xp, motivo: "Corrección de papel en el evento", por, zona: e.zona });
-      ejecutar("UPDATE movimientos SET referencia = ? WHERE id = ?", `${eventoId}#${m.id}`, m.id);
+      await premiar({ persona, comunidad: e.comunidad_id, evento: e.id, accion: "correccion", referencia: m.id, puntos: -m.xp, motivo: "Corrección de papel en el evento", por, zona: e.zona });
+      await ejecutar("UPDATE movimientos SET referencia = ? WHERE id = ?", `${eventoId}#${m.id}`, m.id);
     }
-    premiarPapel(persona, e, papel, por);
-    evaluarBadges(persona);
+    await premiarPapel(persona, e, papel, por);
+    await evaluarBadges(persona);
   });
 }
 
-export function charlaPorQr(qr: string) {
+export async function charlaPorQr(qr: string) {
   return una<Charla & { evento: string; publicado: number }>(
     "SELECT ch.*, e.titulo evento, e.publicado FROM charlas ch JOIN eventos e ON e.id = ch.evento_id WHERE ch.qr = ?", qr.trim().toUpperCase());
 }
 
 /** El QR de una charla vale desde 10 minutos antes hasta 15 después. */
-export function asistirCharla(persona: number, qr: string, ahora?: string): Resultado & { charla: Charla } {
-  limitar(`qr:${persona}`, 30, 10);
-  return tx(() => {
-    const ch = charlaPorQr(qr);
+export async function asistirCharla(persona: number, qr: string, ahora?: string): Promise<Resultado & { charla: Charla }> {
+  await limitar(`qr:${persona}`, 30, 10);
+  return tx(async () => {
+    const ch = await charlaPorQr(qr);
     if (!ch || !ch.publicado) throw new Aviso("Ese código no existe. Revisa las letras.");
-    const e = evento(ch.evento_id)!;
+    const e = (await evento(ch.evento_id))!;
     const t = ahora ?? horaLocal(e.zona);
-    const ya = una("SELECT 1 FROM asistencias_charla WHERE persona_id = ? AND charla_id = ?", persona, ch.id);
+    const ya = await una("SELECT 1 FROM asistencias_charla WHERE persona_id = ? AND charla_id = ?", persona, ch.id);
     if (ya) return { nuevo: false, puntos: 0, badges: [], charla: ch };
-    if (!una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", persona, e.id))
+    if (!await una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", persona, e.id))
       throw new Aviso("Primero haz tu check-in: muestra tu QR al equipo en la puerta.");
     if (t < sumarMin(ch.inicio, -10)) throw new Aviso("Esta charla todavía no empieza.");
     if (t > sumarMin(ch.fin, 15)) throw new Aviso("El código de esta charla ya venció.");
-    ejecutar("INSERT INTO asistencias_charla VALUES (?,?,?)", persona, ch.id, ahoraISO());
-    const puntos = premiar({
+    await ejecutar("INSERT INTO asistencias_charla VALUES (?,?,?)", persona, ch.id, ahoraISO());
+    const puntos = await premiar({
       persona, comunidad: e.comunidad_id, evento: e.id, accion: "charla", referencia: ch.id,
       puntos: PUNTOS.charla, motivo: `Charla: ${ch.titulo}`, zona: e.zona,
     });
-    return { nuevo: true, puntos, badges: evaluarBadges(persona), charla: ch };
+    return { nuevo: true, puntos, badges: await evaluarBadges(persona), charla: ch };
   });
 }
 
-export function evaluarCharla(persona: number, charlaId: number, nota: number, comentario: string): Resultado {
+export async function evaluarCharla(persona: number, charlaId: number, nota: number, comentario: string): Promise<Resultado> {
   if (!Number.isInteger(nota) || nota < 1 || nota > 5) throw new Aviso("Elige de 1 a 5 estrellas.");
-  return tx(() => {
-    const ch = una<Charla>("SELECT * FROM charlas WHERE id = ?", charlaId);
-    if (!ch || !una("SELECT 1 FROM asistencias_charla WHERE persona_id = ? AND charla_id = ?", persona, charlaId))
+  return tx(async () => {
+    const ch = await una<Charla>("SELECT * FROM charlas WHERE id = ?", charlaId);
+    if (!ch || !await una("SELECT 1 FROM asistencias_charla WHERE persona_id = ? AND charla_id = ?", persona, charlaId))
       throw new Aviso("Solo puedes evaluar charlas a las que asististe.");
-    const e = evento(ch.evento_id)!;
-    ejecutar(`INSERT INTO evaluaciones VALUES (?,?,?,?,?)
+    const e = (await evento(ch.evento_id))!;
+    await ejecutar(`INSERT INTO evaluaciones VALUES (?,?,?,?,?)
       ON CONFLICT (persona_id,charla_id) DO UPDATE SET nota = excluded.nota, comentario = excluded.comentario`,
       persona, charlaId, nota, comentario.trim().slice(0, 500), ahoraISO());
-    const puntos = premiar({
+    const puntos = await premiar({
       persona, comunidad: e.comunidad_id, evento: e.id, accion: "evaluacion", referencia: ch.id,
       puntos: PUNTOS.evaluacion, motivo: `Evaluaste: ${ch.titulo}`, zona: e.zona,
     });
-    return { nuevo: puntos > 0, puntos, badges: evaluarBadges(persona) };
+    return { nuevo: puntos > 0, puntos, badges: await evaluarBadges(persona) };
   });
 }
 
@@ -178,28 +178,28 @@ export type Envio = {
 export const envioDe = (persona: number, retoId: number) => una<Envio>("SELECT * FROM envios WHERE persona_id = ? AND reto_id = ?", persona, retoId);
 
 /** Comprueba que se pueda enviar, antes de procesar una foto. */
-export function revisarEnvioPosible(persona: number, r: Reto) {
+export async function revisarEnvioPosible(persona: number, r: Reto) {
   if (r.evento_id && !r.publicado) throw new Aviso("Ese reto no existe.");
   if (estadoReto(r) !== "abierto") throw new Aviso("Este reto no está abierto.");
-  if (r.momento === "evento" && !una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", persona, r.evento_id))
+  if (r.momento === "evento" && !await una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", persona, r.evento_id))
     throw new Aviso("Este reto es para quienes hicieron check-in en el evento.");
-  const previo = envioDe(persona, r.id);
+  const previo = await envioDe(persona, r.id);
   if (previo?.estado === "aprobado") throw new Aviso("Ya completaste este reto.");
   if (previo?.estado === "pendiente") throw new Aviso("Ya lo enviaste. El equipo lo está revisando.");
   return previo;
 }
 
-export function enviarReto(persona: number, retoId: number, d: { texto?: string; enlace?: string; foto?: string; hash?: string; compartir?: boolean }): Resultado & { estado: string } {
-  const r = reto(retoId);
+export async function enviarReto(persona: number, retoId: number, d: { texto?: string; enlace?: string; foto?: string; hash?: string; compartir?: boolean }): Promise<Resultado & { estado: string }> {
+  const r = await reto(retoId);
   if (!r) throw new Aviso("Ese reto no existe.");
   const automatico = r.tipo === "codigo" || r.tipo === "pregunta";
   // Fuera de la transacción de abajo: un fallo también tiene que contar.
   if (automatico) {
-    revisarEnvioPosible(persona, r);
-    limitar(`reto:${persona}:${r.id}`, 5, 60);
+    await revisarEnvioPosible(persona, r);
+    await limitar(`reto:${persona}:${r.id}`, 5, 60);
   }
-  return tx(() => {
-    const previo = revisarEnvioPosible(persona, r);
+  return tx(async () => {
+    const previo = await revisarEnvioPosible(persona, r);
     const texto = (d.texto ?? "").trim().slice(0, 1000);
     if (automatico && normalizar(texto) !== normalizar(r.respuesta)) throw new Aviso("No es la respuesta. Tienes 5 intentos por hora.");
     if (r.tipo === "foto" && !d.foto) throw new Aviso("Elige una foto.");
@@ -208,40 +208,40 @@ export function enviarReto(persona: number, retoId: number, d: { texto?: string;
       enlace = urlSegura(d.enlace ?? "");
       if (!enlace) throw new Aviso("Pega un enlace completo, que empiece con https://");
     }
-    if (previo) ejecutar("DELETE FROM envios WHERE id = ?", previo.id);
+    if (previo) await ejecutar("DELETE FROM envios WHERE id = ?", previo.id);
     // Los automáticos no van al muro: publicarían la respuesta.
-    const { id } = ejecutar(
+    const id = await insertar(
       "INSERT INTO envios (persona_id,reto_id,texto,enlace,foto,foto_hash,compartir,estado,creado_en) VALUES (?,?,?,?,?,?,?,'pendiente',?)",
       persona, r.id, automatico ? "" : texto, enlace, d.foto ?? null, d.hash ?? null, !automatico && d.compartir ? 1 : 0, ahoraISO());
-    if (!automatico) return { nuevo: true, puntos: 0, badges: [], estado: "pendiente" };
-    return { ...aprobar(id, null), estado: "aprobado" };
+    if (!automatico) return { nuevo: true, puntos: 0, badges: [] as string[], estado: "pendiente" };
+    return { ...await aprobar(id, null), estado: "aprobado" };
   });
 }
 
-function aprobar(envioId: number, por: number | null): Resultado {
-  const x = una<Envio>("SELECT * FROM envios WHERE id = ?", envioId)!;
-  const r = reto(x.reto_id)!;
-  const { cambios } = ejecutar("UPDATE envios SET estado='aprobado', motivo='', revisor_id=?, revisado_en=? WHERE id=? AND estado='pendiente'", por, ahoraISO(), envioId);
+async function aprobar(envioId: number, por: number | null): Promise<Resultado> {
+  const x = (await una<Envio>("SELECT * FROM envios WHERE id = ?", envioId))!;
+  const r = (await reto(x.reto_id))!;
+  const { cambios } = await ejecutar("UPDATE envios SET estado='aprobado', motivo='', revisor_id=?, revisado_en=? WHERE id=? AND estado='pendiente'", por, ahoraISO(), envioId);
   if (!cambios) throw new Aviso("Ese envío ya fue revisado.");
   const fuera = r.momento === "fuera";
   const mes = horaLocal(r.zona).slice(0, 7);
   const usados = fuera
-    ? una<{ s: number }>("SELECT coalesce(sum(xp),0) s FROM movimientos WHERE persona_id=? AND accion='reto_fuera' AND substr(dia,1,7)=?", x.persona_id, mes)!.s
-    : una<{ s: number }>("SELECT coalesce(sum(xp),0) s FROM movimientos WHERE persona_id=? AND accion='reto' AND evento_id=?", x.persona_id, r.evento_id)!.s;
-  const puntos = premiar({
+    ? (await una<{ s: number }>("SELECT coalesce(sum(xp),0) s FROM movimientos WHERE persona_id=? AND accion='reto_fuera' AND substr(dia,1,7)=?", x.persona_id, mes))!.s
+    : (await una<{ s: number }>("SELECT coalesce(sum(xp),0) s FROM movimientos WHERE persona_id=? AND accion='reto' AND evento_id=?", x.persona_id, r.evento_id))!.s;
+  const puntos = await premiar({
     persona: x.persona_id, comunidad: r.comunidad_id, evento: r.evento_id, accion: fuera ? "reto_fuera" : "reto", referencia: r.id,
     puntos: Math.max(0, Math.min(r.puntos, (fuera ? TOPE_FUERA_MES : TOPE_EVENTO) - usados)), motivo: `Reto: ${r.titulo}`, por, zona: r.zona,
   });
-  return { nuevo: true, puntos, badges: evaluarBadges(x.persona_id) };
+  return { nuevo: true, puntos, badges: await evaluarBadges(x.persona_id) };
 }
 
-export function revisar(envioId: number, por: number, aprobado: boolean, motivo = ""): Resultado {
-  return tx(() => {
-    if (una<Envio>("SELECT * FROM envios WHERE id = ?", envioId)?.persona_id === por) throw new Aviso("No puedes revisar tu propio envío.");
-    if (aprobado) return aprobar(envioId, por);
+export async function revisar(envioId: number, por: number, aprobado: boolean, motivo = ""): Promise<Resultado> {
+  return tx(async () => {
+    if ((await una<Envio>("SELECT * FROM envios WHERE id = ?", envioId))?.persona_id === por) throw new Aviso("No puedes revisar tu propio envío.");
+    if (aprobado) return await aprobar(envioId, por);
     const m = motivo.trim().slice(0, 300);
     if (!m) throw new Aviso("Escribe el motivo, para que la persona sepa qué corregir.");
-    const { cambios } = ejecutar("UPDATE envios SET estado='rechazado', motivo=?, revisor_id=?, revisado_en=? WHERE id=? AND estado='pendiente'", m, por, ahoraISO(), envioId);
+    const { cambios } = await ejecutar("UPDATE envios SET estado='rechazado', motivo=?, revisor_id=?, revisado_en=? WHERE id=? AND estado='pendiente'", m, por, ahoraISO(), envioId);
     if (!cambios) throw new Aviso("Ese envío ya fue revisado.");
     return { nuevo: true, puntos: 0, badges: [] };
   });
@@ -258,18 +258,18 @@ export function urlSegura(t: string): string {
 
 /* ── Swag ── */
 
-export function canjear(persona: number, articuloId: number, por: number): { articulo: string; queda: number } {
-  return tx(() => {
-    const a = una<{ id: number; comunidad_id: number; nombre: string; costo: number; existencias: number; zona: string }>(
+export async function canjear(persona: number, articuloId: number, por: number): Promise<{ articulo: string; queda: number }> {
+  return tx(async () => {
+    const a = await una<{ id: number; comunidad_id: number; nombre: string; costo: number; existencias: number; zona: string }>(
       "SELECT a.*, c.zona FROM articulos a JOIN comunidades c ON c.id = a.comunidad_id WHERE a.id = ?", articuloId);
     if (!a) throw new Aviso("Ese artículo no existe.");
     if (persona === por) throw new Aviso("Otra persona del equipo tiene que entregarte el swag.");
     if (a.existencias < 1) throw new Aviso(`Ya no queda: ${a.nombre}.`);
-    const saldo = saldoEn(persona, a.comunidad_id);
+    const saldo = await saldoEn(persona, a.comunidad_id);
     if (saldo < a.costo) throw new Aviso(`Le faltan ${a.costo - saldo} puntos para ${a.nombre}.`);
-    ejecutar("UPDATE articulos SET existencias = existencias - 1 WHERE id = ?", a.id);
-    const { id } = ejecutar("INSERT INTO canjes (persona_id,articulo_id,costo,entregado_por,en) VALUES (?,?,?,?,?)", persona, a.id, a.costo, por, ahoraISO());
-    ejecutar(
+    await ejecutar("UPDATE articulos SET existencias = existencias - 1 WHERE id = ?", a.id);
+    const id = await insertar("INSERT INTO canjes (persona_id,articulo_id,costo,entregado_por,en) VALUES (?,?,?,?,?)", persona, a.id, a.costo, por, ahoraISO());
+    await ejecutar(
       "INSERT INTO movimientos (persona_id,comunidad_id,accion,referencia,xp,saldo,motivo,dia,creado_por,creado_en) VALUES (?,?,'canje',?,0,?,?,?,?,?)",
       persona, a.comunidad_id, String(id), -a.costo, `Canje: ${a.nombre}`, horaLocal(a.zona).slice(0, 10), por, ahoraISO());
     return { articulo: a.nombre, queda: saldo - a.costo };
@@ -281,8 +281,8 @@ export function canjear(persona: number, articuloId: number, por: number): { art
 export type Badge = { id: number; clave: string; nombre: string; descripcion: string; icono: string; color: string; comunidad_id: number | null; en?: string | null };
 
 /** La racha más larga de eventos seguidos en una misma comunidad. */
-function racha(persona: number): number {
-  const filas = todas<{ c: number; fue: number }>(
+async function racha(persona: number): Promise<number> {
+  const filas = await todas<{ c: number; fue: number }>(
     `SELECT e.comunidad_id c, p.persona_id IS NOT NULL fue FROM eventos e
      LEFT JOIN participaciones p ON p.evento_id = e.id AND p.persona_id = ?
      WHERE e.publicado = 1 AND EXISTS (SELECT 1 FROM participaciones x WHERE x.evento_id = e.id)
@@ -297,8 +297,8 @@ function racha(persona: number): number {
 }
 
 /** Da los badges automáticos que falten. Devuelve los nombres de los nuevos. */
-export function evaluarBadges(persona: number): string[] {
-  const n = una<Record<"eventos" | "comunidades" | "evals" | "fotos" | "fuera" | "speaker" | "voluntario", number>>(
+export async function evaluarBadges(persona: number): Promise<string[]> {
+  const n = (await una<Record<"eventos" | "comunidades" | "evals" | "fotos" | "fuera" | "speaker" | "voluntario", number>>(
     `SELECT
       (SELECT count(*) FROM participaciones WHERE persona_id = p.id) eventos,
       (SELECT count(DISTINCT e.comunidad_id) FROM participaciones x JOIN eventos e ON e.id = x.evento_id WHERE x.persona_id = p.id) comunidades,
@@ -307,17 +307,17 @@ export function evaluarBadges(persona: number): string[] {
       (SELECT count(*) FROM envios x JOIN retos r ON r.id = x.reto_id WHERE x.persona_id = p.id AND x.estado='aprobado' AND r.momento='fuera') fuera,
       (SELECT count(*) FROM participaciones WHERE persona_id = p.id AND papel='speaker') speaker,
       (SELECT count(*) FROM participaciones WHERE persona_id = p.id AND papel='voluntario') voluntario
-     FROM personas p WHERE p.id = ?`, persona)!;
+     FROM personas p WHERE p.id = ?`, persona))!;
   const logros: Record<string, boolean> = {
-    "primera-vez": n.eventos >= 1, constante: n.eventos >= 3 && racha(persona) >= 3, "cinco-eventos": n.eventos >= 5,
+    "primera-vez": n.eventos >= 1, constante: n.eventos >= 3 && await racha(persona) >= 3, "cinco-eventos": n.eventos >= 5,
     "diez-eventos": n.eventos >= 10, explorador: n.comunidades >= 2, "buen-oido": n.evals >= 10, reportero: n.fotos >= 5,
     "mas-alla": n.fuera >= 3, speaker: n.speaker >= 1, "manos-a-la-obra": n.voluntario >= 1,
   };
   const nuevos: string[] = [];
   for (const [clave, si] of Object.entries(logros)) {
     if (!si) continue;
-    const b = una<Badge>("SELECT * FROM badges WHERE clave = ?", clave)!;
-    if (ejecutar("INSERT INTO badges_persona VALUES (?,?,NULL,?) ON CONFLICT DO NOTHING", persona, b.id, ahoraISO()).cambios) nuevos.push(b.nombre);
+    const b = (await una<Badge>("SELECT * FROM badges WHERE clave = ?", clave))!;
+    if ((await ejecutar("INSERT INTO badges_persona VALUES (?,?,NULL,?) ON CONFLICT DO NOTHING", persona, b.id, ahoraISO())).cambios) nuevos.push(b.nombre);
   }
   return nuevos;
 }
@@ -328,10 +328,10 @@ export const badgesDe = (persona: number) =>
     `SELECT b.*, bp.en FROM badges b LEFT JOIN badges_persona bp ON bp.badge_id = b.id AND bp.persona_id = ?
      WHERE bp.en IS NOT NULL OR b.comunidad_id IS NULL ORDER BY bp.en IS NULL, b.orden, b.id`, persona);
 
-export function darBadge(persona: number, badgeId: number, por: number) {
-  const { cambios } = ejecutar("INSERT INTO badges_persona VALUES (?,?,?,?) ON CONFLICT DO NOTHING", persona, badgeId, por, ahoraISO());
+export async function darBadge(persona: number, badgeId: number, por: number) {
+  const { cambios } = await ejecutar("INSERT INTO badges_persona VALUES (?,?,?,?) ON CONFLICT DO NOTHING", persona, badgeId, por, ahoraISO());
   if (!cambios) throw new Aviso("Esa persona ya tiene este badge.");
-  anotar(por, "badge", `persona ${persona}, badge ${badgeId}`);
+  await anotar(por, "badge", `persona ${persona}, badge ${badgeId}`);
 }
 
 /* ── Ranking y muro ── */
@@ -340,15 +340,15 @@ const SIN_EQUIPO = "p.es_admin = 0 AND NOT EXISTS (SELECT 1 FROM membresias m WH
 
 export type Puesto = { id: number; nombre: string; slug: string | null; foto: string | null; xp: number; eventos: number; puesto: number };
 /** Solo quien aceptó aparecer. Con alias no se muestra ni la foto ni el perfil. */
-export function ranking(f: { anio: string; comunidad?: number; evento?: number }, limite = 100): Puesto[] {
+export async function ranking(f: { anio: string; comunidad?: number; evento?: number }, limite = 100): Promise<Puesto[]> {
   return todas<Puesto>(
     `SELECT p.id, CASE WHEN p.alias <> '' THEN p.alias ELSE p.nombre END nombre,
        CASE WHEN p.alias = '' AND p.publico = 1 THEN p.slug END slug, CASE WHEN p.alias = '' THEN p.foto END foto,
        sum(m.xp) xp, count(DISTINCT CASE WHEN m.accion = 'checkin' THEN m.evento_id END) eventos,
        rank() OVER (ORDER BY sum(m.xp) DESC) puesto
      FROM movimientos m JOIN personas p ON p.id = m.persona_id
-     WHERE p.en_ranking = 1 AND ${SIN_EQUIPO} AND (?1 IS NOT NULL OR m.dia BETWEEN ?2 AND ?3)
-       AND (?1 IS NULL OR m.evento_id = ?1) AND (?4 IS NULL OR m.comunidad_id = ?4)
+     WHERE p.en_ranking = 1 AND ${SIN_EQUIPO} AND (CAST(?1 AS INTEGER) IS NOT NULL OR m.dia BETWEEN ?2 AND ?3)
+       AND (CAST(?1 AS INTEGER) IS NULL OR m.evento_id = CAST(?1 AS INTEGER)) AND (CAST(?4 AS INTEGER) IS NULL OR m.comunidad_id = CAST(?4 AS INTEGER))
      GROUP BY p.id HAVING sum(m.xp) > 0 ORDER BY xp DESC, eventos DESC, p.nombre LIMIT ?5`,
     f.evento ?? null, `${f.anio}-01-01`, `${f.anio}-12-31`, f.comunidad ?? null, limite);
 }
@@ -357,34 +357,36 @@ export type Publicacion = {
   id: number; texto: string; enlace: string; foto: string | null; revisado_en: string; persona: string; persona_id: number; slug: string | null; avatar: string | null;
   reto: string; reto_id: number; comunidad: string; aplausos: number; mio: number;
 };
-export function muro(yo: number, o: { reto?: number; antes?: number } = {}, limite = 20): Publicacion[] {
+export async function muro(yo: number, o: { reto?: number; antes?: number } = {}, limite = 20): Promise<Publicacion[]> {
   return todas<Publicacion>(
-    `SELECT x.id, x.texto, x.enlace, x.foto, x.revisado_en, p.nombre persona, p.id persona_id, CASE WHEN p.publico THEN p.slug END slug, p.foto avatar,
+    `SELECT x.id, x.texto, x.enlace, x.foto, x.revisado_en, p.nombre persona, p.id persona_id, CASE WHEN p.publico = 1 THEN p.slug END slug, p.foto avatar,
        r.titulo reto, r.id reto_id, c.nombre comunidad,
        (SELECT count(*) FROM aplausos WHERE envio_id = x.id) aplausos,
        EXISTS (SELECT 1 FROM aplausos WHERE envio_id = x.id AND persona_id = ?1) mio
      FROM envios x JOIN personas p ON p.id = x.persona_id JOIN retos r ON r.id = x.reto_id JOIN comunidades c ON c.id = r.comunidad_id
-     WHERE x.estado = 'aprobado' AND x.compartir = 1 AND (?2 IS NULL OR r.id = ?2) AND (?3 IS NULL OR x.id < ?3)
+     WHERE x.estado = 'aprobado' AND x.compartir = 1 AND (CAST(?2 AS INTEGER) IS NULL OR r.id = CAST(?2 AS INTEGER)) AND (CAST(?3 AS INTEGER) IS NULL OR x.id < CAST(?3 AS INTEGER))
      ORDER BY x.id DESC LIMIT ?4`, yo, o.reto ?? null, o.antes ?? null, limite);
 }
 
 /* ── Reporte ── */
 
 export type FilaReporte = { id: number; nombre: string; correo: string; eventos: number; charlas: number; retos: number; xp: number; primera: string | null; ultima: string | null; nuevo: number };
-export function reporte(comunidades: number[], anio: string): FilaReporte[] {
-  const ids = JSON.stringify(comunidades);
+export async function reporte(comunidades: number[], anio: string): Promise<FilaReporte[]> {
+  const ids = lista(comunidades);
   return todas<FilaReporte>(
-    `WITH m AS (SELECT * FROM movimientos WHERE comunidad_id IN (SELECT value FROM json_each(?1)) AND dia BETWEEN ?2 AND ?3),
+    `WITH m AS (SELECT * FROM movimientos WHERE comunidad_id IN (${ids}) AND dia BETWEEN ?1 AND ?2),
      f AS (SELECT x.persona_id, e.inicio FROM participaciones x JOIN eventos e ON e.id = x.evento_id
-           WHERE e.comunidad_id IN (SELECT value FROM json_each(?1)))
-     SELECT p.id, p.nombre, p.correo,
-       (SELECT count(*) FROM f WHERE persona_id = p.id AND substr(inicio,1,4) = ?4) eventos,
+           WHERE e.comunidad_id IN (${ids})),
+     r AS (SELECT p.id, p.nombre, p.correo,
+       (SELECT count(*) FROM f WHERE persona_id = p.id AND substr(inicio,1,4) = ?3) eventos,
        count(CASE WHEN m.accion='charla' THEN 1 END) charlas, count(CASE WHEN m.accion IN ('reto','reto_fuera') THEN 1 END) retos,
        coalesce(sum(m.xp),0) xp,
        (SELECT substr(min(inicio),1,10) FROM f WHERE persona_id = p.id) primera,
-       (SELECT substr(max(inicio),1,10) FROM f WHERE persona_id = p.id AND substr(inicio,1,4) <= ?4) ultima,
-       coalesce((SELECT substr(min(inicio),1,4) = ?4 FROM f WHERE persona_id = p.id),0) nuevo
+       (SELECT substr(max(inicio),1,10) FROM f WHERE persona_id = p.id AND substr(inicio,1,4) <= ?3) ultima,
+       (SELECT CASE WHEN substr(min(inicio),1,4) = ?3 THEN 1 ELSE 0 END FROM f WHERE persona_id = p.id) nuevo, count(m.id) movs
      FROM personas p LEFT JOIN m ON m.persona_id = p.id
-     GROUP BY p.id HAVING count(m.id) > 0 OR eventos > 0 ORDER BY xp DESC, eventos DESC, p.nombre`,
-    ids, `${anio}-01-01`, `${anio}-12-31`, anio);
+     GROUP BY p.id)
+     SELECT id, nombre, correo, eventos, charlas, retos, xp, primera, ultima, nuevo FROM r
+     WHERE movs > 0 OR eventos > 0 ORDER BY xp DESC, eventos DESC, nombre`,
+    `${anio}-01-01`, `${anio}-12-31`, anio);
 }

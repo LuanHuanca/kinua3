@@ -15,7 +15,7 @@ export const viewport: Viewport = { themeColor: "#000000" };
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const p = await yo();
-  const equipo = p && (p.es_admin || comunidadesDe(p, "atender").length > 0);
+  const equipo = p && (p.es_admin || (await comunidadesDe(p, "atender")).length > 0);
   return (
     <html lang="es">
       <body>

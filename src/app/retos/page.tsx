@@ -6,8 +6,8 @@ export const metadata = { title: "Retos" };
 export default async function Retos({ searchParams }: PageProps<"/retos">) {
   const p = await exigirSesion("/retos");
   const ver = (await searchParams).ver === "mios" ? "mios" : "abiertos";
-  const estados = new Map(todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", p.id).map((x) => [x.reto_id, x.estado]));
-  const retos = retosVisibles().filter((r) => (ver === "mios" ? estados.has(r.id) : estadoReto(r) !== "cerrado" && !["aprobado", "pendiente"].includes(estados.get(r.id) ?? "")));
+  const estados = new Map((await todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", p.id)).map((x) => [x.reto_id, x.estado]));
+  const retos = (await retosVisibles()).filter((r) => (ver === "mios" ? estados.has(r.id) : estadoReto(r) !== "cerrado" && !["aprobado", "pendiente"].includes(estados.get(r.id) ?? "")));
   const grupo = (m: string) => retos.filter((r) => r.momento === m);
   return (
     <main className="pagina">

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { carpetaDatos } from "./db.ts";
+import { carpetaDatos, enNube } from "./db.ts";
 import { abrirSesion, cerrarSesion, comunidadesDe, DIAS_SESION, personaDeSesion, type Nivel, type Persona } from "./cuentas.ts";
 
 const NOMBRE = "kinua_sesion";
@@ -11,7 +11,7 @@ const NOMBRE = "kinua_sesion";
 /** El vigilante del servidor mira la fecha de este archivo para no apagarlo mientras alguien usa la web. */
 let ultimoUso = 0;
 function marcarUso() {
-  if (Date.now() - ultimoUso < 30_000) return;
+  if (enNube() || Date.now() - ultimoUso < 30_000) return;
   ultimoUso = Date.now();
   try { writeFileSync(join(carpetaDatos(), "uso"), ""); } catch { /* no es motivo para fallar */ }
 }
@@ -30,28 +30,28 @@ export async function exigirSesion(volver = "/"): Promise<Persona> {
 
 export async function exigirEquipo(nivel: Nivel = "atender") {
   const p = await exigirSesion("/equipo");
-  const comunidades = comunidadesDe(p, nivel);
+  const comunidades = await comunidadesDe(p, nivel);
   if (!comunidades.length && !p.es_admin) redirect("/");
   return { p, comunidades };
 }
 
 export async function iniciarSesion(id: number) {
-  (await cookies()).set(NOMBRE, abrirSesion(id), {
+  (await cookies()).set(NOMBRE, await abrirSesion(id), {
     httpOnly: true, sameSite: "lax", path: "/", maxAge: DIAS_SESION * 86400,
-    secure: !!process.env.URL_PUBLICA?.startsWith("https://"),
+    secure: enNube() || !!process.env.URL_PUBLICA?.startsWith("https://"),
   });
 }
 export async function terminarSesion() {
   const c = await cookies();
   const t = c.get(NOMBRE)?.value;
-  if (t) cerrarSesion(t);
+  if (t) await cerrarSesion(t);
   c.delete(NOMBRE);
 }
 
 /** La dirección que va en los QR. */
 export async function origen(): Promise<string> {
-  const fija = process.env.URL_PUBLICA?.replace(/\/+$/, "");
-  return fija || `http://${(await headers()).get("host")}`;
+  const fija = (process.env.URL_PUBLICA || process.env.AMPLIFY_APP_URL)?.replace(/\/+$/, "");
+  return fija || `${enNube() ? "https" : "http"}://${(await headers()).get("host")}`;
 }
 export const ip = async () => (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "?";
 

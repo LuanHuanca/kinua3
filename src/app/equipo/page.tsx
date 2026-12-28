@@ -2,15 +2,15 @@ import Link from "next/link";
 import { TarjetaEvento, Vacio } from "@/componentes/piezas";
 import { FormEvento } from "@/componentes/equipo";
 import { comunidadesDe } from "@/lib/cuentas";
-import { una } from "@/lib/db";
+import { lista, una } from "@/lib/db";
 import { eventosDeComunidad } from "@/lib/juego";
 import { exigirEquipo } from "@/lib/sesion";
 export const metadata = { title: "Equipo" };
 export default async function Equipo() {
   const { p, comunidades } = await exigirEquipo();
-  const organiza = comunidadesDe(p, "organizar");
-  const pendientes = una<{ n: number }>("SELECT count(*) n FROM envios x JOIN retos r ON r.id = x.reto_id WHERE x.estado='pendiente' AND r.comunidad_id IN (SELECT value FROM json_each(?))", JSON.stringify(organiza.map((c) => c.id)))!.n;
-  const eventos = comunidades.flatMap((c) => eventosDeComunidad(c.id)).sort((a, b) => b.inicio.localeCompare(a.inicio));
+  const organiza = await comunidadesDe(p, "organizar");
+  const pendientes = (await una<{ n: number }>(`SELECT count(*) n FROM envios x JOIN retos r ON r.id = x.reto_id WHERE x.estado='pendiente' AND r.comunidad_id IN (${lista(organiza.map((c) => c.id))})`))!.n;
+  const eventos = (await Promise.all(comunidades.map((c) => eventosDeComunidad(c.id)))).flat().sort((a, b) => b.inicio.localeCompare(a.inicio));
   return (
     <main className="pagina ancha">
       <h1>Equipo</h1>

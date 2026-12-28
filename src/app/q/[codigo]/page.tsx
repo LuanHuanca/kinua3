@@ -9,7 +9,7 @@ export const metadata = { title: "Marcar charla" };
 export default async function Charla({ params }: PageProps<"/q/[codigo]">) {
   const { codigo } = await params;
   await exigirSesion(`/q/${codigo}`);
-  const ch = charlaPorQr(codigo);
+  const ch = await charlaPorQr(codigo);
   if (!ch?.publicado) notFound();
   return (
     <main className="pagina">

@@ -6,17 +6,17 @@ import { dejarDeCompartir, enviar } from "@/lib/acciones";
 import { una } from "@/lib/db";
 import { envioDe, estadoReto, muro, reto } from "@/lib/juego";
 import { exigirSesion } from "@/lib/sesion";
-import { fechaLarga, hora } from "@/lib/util";
+import { fechaLarga, hora, idDe } from "@/lib/util";
 
 export default async function PaginaReto({ params }: PageProps<"/retos/[id]">) {
-  const id = Number((await params).id) || 0;
+  const id = idDe((await params).id);
   const p = await exigirSesion(`/retos/${id}`);
-  const r = reto(id);
+  const r = await reto(id);
   if (!r || (r.evento_id && !r.publicado)) notFound();
-  const x = envioDe(p.id, r.id), estado = estadoReto(r);
-  const presente = r.momento === "fuera" || una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", p.id, r.evento_id);
+  const x = await envioDe(p.id, r.id), estado = estadoReto(r);
+  const presente = r.momento === "fuera" || await una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", p.id, r.evento_id);
   const libre = r.tipo === "foto" || r.tipo === "enlace";
-  const otros = muro(p.id, { reto: r.id });
+  const otros = await muro(p.id, { reto: r.id });
   return (
     <main className="pagina">
       <section className="pila">
@@ -36,7 +36,7 @@ export default async function PaginaReto({ params }: PageProps<"/retos/[id]">) {
         <section className="pila"><h2>Tu respuesta</h2>
           <Formulario accion={enviar} boton={libre ? "Enviar a revisión" : "Comprobar"}>
             <input type="hidden" name="reto" value={r.id} />
-            {r.tipo === "foto" && <label>Foto (JPG, PNG o WebP, hasta 12 MB)<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" required /></label>}
+            {r.tipo === "foto" && <label>Foto (JPG, PNG o WebP)<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" required /></label>}
             {r.tipo === "enlace" && <label>Enlace<input type="url" name="enlace" placeholder="https://" required maxLength={500} /></label>}
             {libre ? <label>¿Cómo lo hiciste? (opcional)<textarea name="texto" maxLength={1000} /></label> : <label>{r.tipo === "codigo" ? "Código" : "Respuesta"}<input name="texto" required autoComplete="off" /></label>}
             {libre && <fieldset><legend>¿Quién puede verlo?</legend>

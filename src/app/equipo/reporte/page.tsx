@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Pestanas, Vacio } from "@/componentes/piezas";
-import { todas } from "@/lib/db";
+import { lista, todas } from "@/lib/db";
 import { reporte } from "@/lib/juego";
 import { exigirEquipo } from "@/lib/sesion";
 import { horaLocal } from "@/lib/util";
@@ -10,14 +10,14 @@ export default async function Reporte({ searchParams }: PageProps<"/equipo/repor
   const q = await searchParams;
   const anio = /^20\d\d$/.test(String(q.anio)) ? String(q.anio) : horaLocal().slice(0, 4);
   const com = comunidades.find((c) => c.id === Number(q.comunidad)), orden = q.orden === "asistencia" ? "asistencia" : "xp";
-  const ids = (com ? [com] : comunidades).map((c) => c.id), filas = reporte(ids, anio);
+  const ids = (com ? [com] : comunidades).map((c) => c.id), filas = await reporte(ids, anio);
   if (orden === "asistencia") filas.sort((a, b) => b.eventos - a.eventos || b.charlas - a.charlas || b.xp - a.xp);
   const url = (o: Record<string, string>) => `/equipo/reporte?${new URLSearchParams({ anio, ...(com && { comunidad: String(com.id) }), orden, ...o })}`;
   const vinieron = filas.filter((f) => f.eventos), hace90 = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
   const dejaron = vinieron.filter((f) => f.eventos >= 2 && f.ultima! < hace90);
-  const eventos = todas<{ id: number; titulo: string; dia: string; n: number; nuevos: number }>(`SELECT e.id, e.titulo, substr(e.inicio,1,10) dia, count(x.persona_id) n,
+  const eventos = await todas<{ id: number; titulo: string; dia: string; n: number; nuevos: number }>(`SELECT e.id, e.titulo, substr(e.inicio,1,10) dia, count(x.persona_id) n,
     count(CASE WHEN NOT EXISTS (SELECT 1 FROM participaciones y JOIN eventos z ON z.id = y.evento_id WHERE y.persona_id = x.persona_id AND z.comunidad_id = e.comunidad_id AND z.inicio < e.inicio) AND x.persona_id IS NOT NULL THEN 1 END) nuevos
-    FROM eventos e LEFT JOIN participaciones x ON x.evento_id = e.id WHERE e.comunidad_id IN (SELECT value FROM json_each(?)) AND substr(e.inicio,1,4) = ? GROUP BY e.id ORDER BY e.inicio`, JSON.stringify(ids), anio);
+    FROM eventos e LEFT JOIN participaciones x ON x.evento_id = e.id WHERE e.comunidad_id IN (${lista(ids)}) AND substr(e.inicio,1,4) = ? GROUP BY e.id ORDER BY e.inicio`, anio);
   const max = Math.max(1, ...eventos.map((e) => e.n));
   const este = Number(horaLocal().slice(0, 4));
   return (

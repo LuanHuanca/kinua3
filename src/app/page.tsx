@@ -9,7 +9,7 @@ import { horaLocal } from "@/lib/util";
 export default async function Inicio() {
   const p = await yo();
   const ahora = horaLocal();
-  const eventos = eventosPublicados();
+  const eventos = await eventosPublicados();
   const proximos = eventos.filter((e) => e.fin >= ahora).reverse();
   if (!p) return (
     <main className="pagina">
@@ -26,14 +26,14 @@ export default async function Inicio() {
   );
 
   const anio = ahora.slice(0, 4);
-  const xp = xpDelAnio(p.id, anio), nivel = nivelDe(xp);
-  const saldo = saldos(p.id).reduce((s, x) => s + x.saldo, 0);
-  const asistidos = una<{ n: number }>("SELECT count(*) n FROM participaciones WHERE persona_id = ?", p.id)!.n;
+  const xp = await xpDelAnio(p.id, anio), nivel = nivelDe(xp);
+  const saldo = (await saldos(p.id)).reduce((s, x) => s + x.saldo, 0);
+  const asistidos = (await una<{ n: number }>("SELECT count(*) n FROM participaciones WHERE persona_id = ?", p.id))!.n;
   const hoy = eventos.find((e) => enCurso(e));
-  const presente = hoy && una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", p.id, hoy.id);
-  const estados = new Map(todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", p.id).map((x) => [x.reto_id, x.estado]));
-  const mios = new Set(todas<{ e: number }>("SELECT evento_id e FROM participaciones WHERE persona_id = ?", p.id).map((x) => x.e));
-  const abiertos = retosVisibles().filter((r) => estadoReto(r) === "abierto" && !["aprobado", "pendiente"].includes(estados.get(r.id) ?? "") && (r.momento === "fuera" || mios.has(r.evento_id!)));
+  const presente = hoy && await una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", p.id, hoy.id);
+  const estados = new Map((await todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", p.id)).map((x) => [x.reto_id, x.estado]));
+  const mios = new Set((await todas<{ e: number }>("SELECT evento_id e FROM participaciones WHERE persona_id = ?", p.id)).map((x) => x.e));
+  const abiertos = (await retosVisibles()).filter((r) => estadoReto(r) === "abierto" && !["aprobado", "pendiente"].includes(estados.get(r.id) ?? "") && (r.momento === "fuera" || mios.has(r.evento_id!)));
   return (
     <main className="pagina">
       <h1>Hola, {p.nombre.split(" ")[0]}</h1>

@@ -4,6 +4,6 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 if (existsSync(".env")) process.loadEnvFile(".env");
-const h = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", process.env.ESCUCHA || "127.0.0.1", "-p", process.env.PUERTO || "3000"], { stdio: "inherit" });
+const h = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", process.env.ESCUCHA || "127.0.0.1", "-p", process.env.PORT || process.env.PUERTO || "3000"], { stdio: "inherit" });
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => h.kill(s));
 h.on("exit", (c) => process.exit(c ?? 1));
