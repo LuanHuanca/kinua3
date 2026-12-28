@@ -157,7 +157,7 @@ test("el reporte cuenta asistencias y personas nuevas", async () => {
 
 test("contraseñas, enlaces de un solo uso y permisos", async () => {
   const id = await c.crearPersona({ correo: " Ana@Ejemplo.test ", nombre: "Ana", clave: await c.cifrar("clave-larga") });
-  assert.equal(await c.comprobarClave("ana@ejemplo.test", "clave-larga"), id);
+  assert.equal((await c.comprobarClave("ana@ejemplo.test", "clave-larga")).id, id);
   await assert.rejects(c.comprobarClave("ana@ejemplo.test", "otra"), /no coinciden/);
   await assert.rejects(c.comprobarClave("nadie@ejemplo.test", "otra"), /no coinciden/);
   await assert.rejects(() => c.crearPersona({ correo: "ana@ejemplo.test", nombre: "Otra", clave: null }), /ya tiene/);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import sharp from "sharp";
 import { arrancar } from "./web.mjs";
 
-const { Cliente, uno, todos, hayFoto, motor, rutaAcceso, terminar } = await arrancar();
+const { Cliente, correo, uno, todos, hayFoto, motor, rutaAcceso, terminar } = await arrancar();
 let n = 0;
 const paso = (t) => { n++; console.log(`  ✓ ${t}`); };
 const hora = (min) => new Date(Date.now() - 4 * 3600e3 + min * 60e3).toISOString().slice(0, 16); // Bolivia
@@ -15,14 +15,13 @@ try {
   const admin = new Cliente(), ana = new Cliente(), beto = new Cliente(), org = new Cliente(), vol = new Cliente(), otro = new Cliente(), nadie = new Cliente();
   await admin.hacer(rutaAcceso, "Guardar y entrar", { clave: "clave-de-admin" });
   const alta = async (c, nombre) => {
-    await c.hacer("/registro", "Crear cuenta", { nombre: `${nombre} Crud`, correo: `${nombre.toLowerCase()}@crud.test`, clave: "clave-larga-1", acepto: "on", ranking: "on" });
+    await c.registrar({ nombre: `${nombre} Crud`, correo: `${nombre.toLowerCase()}@crud.test` });
+    await c.hacer("/perfil/editar", "Guardar", { nombre: `${nombre} Crud`, ranking: "on", foto: new File([], "") });
     return uno("SELECT * FROM personas WHERE correo=?", `${nombre.toLowerCase()}@crud.test`);
   };
   const A = await alta(ana, "Ana"), Be = await alta(beto, "Beto"), O = await alta(org, "Oli"), V = await alta(vol, "Vale"), X = await alta(otro, "Otto");
   assert.ok(A && Be && O && V && X);
-  assert.match((await nadie.hacer("/registro", "Crear cuenta", { nombre: "Copia", correo: "ANA@crud.test", clave: "clave-larga-1", acepto: "on" })).msg, /ya tiene cuenta/);
-  assert.match((await nadie.hacer("/registro", "Crear cuenta", { nombre: "Sin Aviso", correo: "s@crud.test", clave: "clave-larga-1" })).msg, /privacidad/);
-  paso("cuentas: alta, correo repetido y aviso de privacidad");
+  paso("cuentas: alta con código por correo");
 
   // Comunidades y roles
   const C = "/equipo/comunidades";
@@ -160,12 +159,17 @@ try {
   paso("badges, ajustes de puntos y cambio de contraseña por enlace");
 
   // Perfil propio
-  const PE = "/perfil/editar", perfil = { nombre: "Ana Editada", ocupacion: "Cloud", github: "https://github.com/ejemplo", alias: "", foto: new File([], "") };
+  const PE = "/perfil/editar", perfil = { nombre: "Ana Editada", ocupacion: "Cloud", github: "https://github.com/ejemplo", alias: "", ciudad: "Oruro", nacimiento: "1995-05-20", foto: new File([], "") };
+  assert.match((await ana.hacer(PE, "Guardar", { ...perfil, ciudad: "", nacimiento: "2999-01-01" })).msg, /nacimiento/);
+  assert.match(await ana.html("/"), /Completa tu perfil/);
+  assert.match((await ana.hacer(PE, "Guardar", { ...perfil, ciudad: "Oruro", nacimiento: "1995-05-20", foto: await foto("#fff") })).msg, /Perfil completo/);
+  assert.ok(!(await ana.html("/")).includes("Completa tu perfil"));
   assert.match((await ana.hacer(PE, "Guardar", { ...perfil, web: "javascript:alert(1)" })).msg, /https/);
   assert.match((await ana.hacer(PE, "Guardar", { ...perfil, publico: "on", ranking: "on", foto: await foto("#00f") })).msg, /guardado/);
   const A2 = await uno("SELECT * FROM personas WHERE id=?", A.id);
   assert.ok(hayFoto(A2.foto));
-  assert.match(await nadie.html(`/p/${A.slug}`), /Editada/);
+  const publico = await nadie.html(`/p/${A.slug}`);
+  assert.ok(publico.includes("Editada") && !publico.includes("1995-05-20") && !publico.includes(A.correo), "el nacimiento y el correo no son públicos");
   assert.match(await beto.html("/ranking"), /Ana Editada/);
   await ana.hacer(PE, "Guardar", { ...perfil, ranking: "on", alias: "Puma", foto: await foto("#f00") });
   assert.ok(!hayFoto(A2.foto), "la foto reemplazada se borra");

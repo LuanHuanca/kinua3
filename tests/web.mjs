@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { correoFalso, googleFalso } from "./externos-falsos.mjs";
 import { s3Falso } from "./s3-falso.mjs";
 
 const des = (t) => t.replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("&#x27;", "'").replaceAll("&lt;", "<");
@@ -13,6 +14,8 @@ const des = (t) => t.replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceA
 export async function arrancar() {
   const dir = mkdtempSync(join(tmpdir(), "kinua-e2e-")), PUERTO = process.env.E2E_PUERTO || "3987", B = `http://127.0.0.1:${PUERTO}`;
   const nube = !!process.env.KINUA_PG, s3 = nube ? await s3Falso() : undefined;
+  const correo = await correoFalso(), google = await googleFalso();
+  Object.assign(process.env, { CORREO_SMTP: correo.url, CORREO_USUARIO: "kinua@prueba.test", CORREO_CLAVE: "abcd efgh", GOOGLE_PRUEBAS: google.url, GOOGLE_CLIENT_ID: "cliente", GOOGLE_CLIENT_SECRET: "secreto", AMPLIFY_APP_URL: B });
   Object.assign(process.env, { KINUA_DATOS: dir }, s3 && { BUCKET_NAME: "fotos-prueba", BUCKET_REGION: "us-east-1", AWS_ENDPOINT_URL_S3: s3.url, AWS_ACCESS_KEY_ID: "prueba", AWS_SECRET_ACCESS_KEY: "prueba" });
   const env = { ...process.env, PORT: "", PUERTO, ESCUCHA: "127.0.0.1", URL_PUBLICA: "" };
   const correr = async (...a) => (await promisify(execFile)("node", a, { env })).stdout;
@@ -47,12 +50,25 @@ export async function arrancar() {
       const t = r.status < 300 ? await r.text() : "";
       return { r, msg: des(t.match(/<p class="aviso(?: mal)?">([^<]*)<\/p>(?:<input[^>]*>)?<\/div><\/form>/)?.[1] ?? ""), t };
     }
+    /** Correo, código, y nombre con contraseña: el alta completa. */
+    async registrar({ nombre, correo: dir, clave = "clave-larga-1", volver = "/" }) {
+      await this.hacer("/registro", "Enviarme el código", { correo: dir, volver });
+      const x = await this.hacer("/codigo", "Confirmar", { codigo: correo.codigo(dir.toLowerCase()) });
+      assert.equal(x.r.status, 200);
+      return this.hacer("/codigo", "Crear cuenta", { nombre, clave, volver });
+    }
+    /** Sale a Google y vuelve. */
+    async conGoogle(quien, volver = "/", cambios = {}) {
+      Object.assign(google.estado, { quien, cambios });
+      const ida = await this.ir(`/entrar/google?volver=${encodeURIComponent(volver)}`), alla = await fetch(ida.headers.get("location"), { redirect: "manual" });
+      return this.ir(alla.headers.get("location").replace(B, ""));
+    }
     async hacer(ruta, boton, extra, con) { return this.mandar(ruta, await this.form(ruta, boton, con), extra); }
   }
 
   async function terminar() {
     await bd.cerrar();
-    s3?.cerrar();
+    s3?.cerrar(); correo.cerrar(); google.cerrar();
     srv.kill();
     if (srv.exitCode === null && srv.signalCode === null) await new Promise((r) => srv.once("exit", r));
     rmSync(dir, { recursive: true, force: true });
@@ -61,7 +77,7 @@ export async function arrancar() {
     for (let i = 0; ; i++) { try { await fetch(B); break; } catch { if (i > 60) throw new Error("no arrancó"); await new Promise((r) => setTimeout(r, 250)); } }
   } catch (e) { await terminar(); throw e; }
   return {
-    B, Cliente, terminar, rutaAcceso: new URL(enlace).pathname, uno: bd.una, todos: bd.todas,
+    B, Cliente, terminar, correo, google, rutaAcceso: new URL(enlace).pathname, uno: bd.una, todos: bd.todas,
     motor: nube ? "PostgreSQL y S3 de prueba" : "SQLite y disco",
     hayFoto: (n) => (s3 ? s3.objetos.has(`fotos-prueba/fotos/${n}`) : existsSync(join(dir, "fotos", n))),
   };

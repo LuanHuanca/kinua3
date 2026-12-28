@@ -9,11 +9,9 @@ try {
   const ana = new Cliente(), beto = new Cliente(), admin = new Cliente(), nadie = new Cliente();
 
   // Cuentas
-  let x = await ana.hacer("/registro", "Crear cuenta", { nombre: "Ana Prueba", correo: "ana@ejemplo.test", clave: "corta", acepto: "on" });
-  assert.match(x.msg, /8 caracteres/);
-  x = await ana.hacer("/registro?volver=/qr", "Crear cuenta", { nombre: "Ana Prueba", correo: "ana@ejemplo.test", clave: "clave-de-ana", acepto: "on", ranking: "on" });
+  let x = await ana.registrar({ nombre: "Ana Prueba", correo: "ana@ejemplo.test", clave: "clave-de-ana", volver: "/qr" });
   assert.equal(new URL(x.r.headers.get("location"), B).pathname, "/qr");
-  x = await beto.hacer("/registro", "Crear cuenta", { nombre: "Beto Prueba", correo: "beto@ejemplo.test", clave: "clave-de-beto", acepto: "on", volver: "//malo.example" });
+  x = await beto.registrar({ nombre: "Beto Prueba", correo: "beto@ejemplo.test", clave: "clave-de-beto", volver: "//malo.example" });
   assert.equal(new URL(x.r.headers.get("location"), B).host, new URL(B).host);
   assert.match((await nadie.hacer("/entrar", "Entrar", { correo: "ana@ejemplo.test", clave: "mal" })).msg, /no coinciden/);
   assert.equal((await nadie.ir("/qr")).status, 307);

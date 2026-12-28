@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { arrancar } from "./web.mjs";
 
-const { Cliente, uno, todos, motor, rutaAcceso, terminar } = await arrancar();
+const { Cliente, correo, uno, todos, motor, rutaAcceso, terminar } = await arrancar();
 const GENTE = Number(process.env.ESTRES_GENTE || 200), SEG = Number(process.env.ESTRES_SEGUNDOS || 15);
 const hora = (min) => new Date(Date.now() - 4 * 3600e3 + min * 60e3).toISOString().slice(0, 16);
 const medir = async (t, fn) => { const a = performance.now(); try { return await fn(); } finally { t.push(performance.now() - a); } };
@@ -30,10 +30,10 @@ try {
   const gente = Array.from({ length: GENTE }, () => new Cliente("10.0.0.1"));
   let a = performance.now();
   await aLaVez(gente, 25, (g, i) => medir(t.registro, async () => {
-    const x = await g.hacer("/registro", "Crear cuenta", { nombre: `Persona ${i}`, correo: `p${i}@estres.test`, clave: "clave-larga-1", acepto: "on", ranking: "on" });
+    const x = await g.registrar({ nombre: `Persona ${i}`, correo: `p${i}@estres.test` });
     assert.equal(x.r.status, 303, `registro ${i}: ${x.msg || x.r.status}`);
   }));
-  console.log(`  ✓ ${GENTE} registros, 25 a la vez, en ${((performance.now() - a) / 1000).toFixed(1)} s: ${resumen(t.registro)}`);
+  console.log(`  ✓ ${GENTE} registros con código por correo, 25 a la vez, en ${((performance.now() - a) / 1000).toFixed(1)} s: ${resumen(t.registro)}`);
   const P = await todos("SELECT id, qr, correo FROM personas WHERE correo LIKE '%@estres.test' ORDER BY id");
   assert.equal(P.length, GENTE);
 
@@ -59,14 +59,22 @@ try {
   await veces(30, (i) => admin.mandar(`/c/${P[i + 2].qr}`, entrega, { persona: String(P[i + 2].id), articulo: String(art) }));
   assert.equal((await uno("SELECT existencias e FROM articulos WHERE id=?", art)).e, 0);
   assert.equal((await uno("SELECT count(*) n FROM canjes WHERE articulo_id=?", art)).n, 5, "5 unidades, 5 entregas");
-  const fd = await new Cliente("10.8.0.1").form("/registro", "Crear cuenta");
-  await veces(10, (i) => new Cliente(`10.8.0.${i}`).mandar("/registro", fd, { nombre: "Doble", correo: "doble@estres.test", clave: "clave-larga-1", acepto: "on" }));
+  const doble = new Cliente();
+  await doble.hacer("/registro", "Enviarme el código", { correo: "doble@estres.test" });
+  await doble.hacer("/codigo", "Confirmar", { codigo: correo.codigo("doble@estres.test") });
+  const fd = await doble.form("/codigo", "Crear cuenta");
+  await veces(10, () => doble.mandar("/codigo", fd, { nombre: "Doble", clave: "clave-larga-1" }));
   assert.equal((await uno("SELECT count(*) n FROM personas WHERE correo='doble@estres.test'")).n, 1);
+  const adivina = new Cliente();
+  await adivina.hacer("/registro", "Enviarme el código", { correo: "adivina@estres.test" });
+  const fa = await adivina.form("/codigo", "Confirmar");
+  await veces(40, (i) => adivina.mandar("/codigo", fa, { codigo: String(i).padStart(6, "0") }));
+  assert.ok((await uno("SELECT intentos n FROM codigos WHERE correo='adivina@estres.test'")).n <= 5, "40 intentos a la vez cuentan como 5");
   const enlace = (await admin.hacer(`/equipo/personas/${id0}`, "Crear enlace de acceso", {})).t.match(/\/acceso\/[\w-]+/)[0];
   const fe = await new Cliente().form(enlace, "Guardar y entrar");
   const usos = await veces(8, (i) => new Cliente().mandar(enlace, fe, { clave: `clave-carrera-${i}` }));
   assert.equal(usos.filter((x) => x.r.status === 303).length, 1, "el enlace se usa una vez");
-  console.log("  ✓ golpes simultáneos: check-in, reto, saldo, últimas existencias, correo repetido y enlace de un uso");
+  console.log("  ✓ golpes simultáneos: check-in, reto, saldo, últimas existencias, correo repetido, adivinar códigos y enlace de un uso");
 
   // 4. Navegación a la vez, con sesión
   const rutas = ["/", "/eventos", `/eventos/${ev}`, "/retos", `/retos/${reto}`, "/muro", "/ranking", "/swag", "/perfil", "/qr"];
