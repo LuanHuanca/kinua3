@@ -1,6 +1,6 @@
 # 8. Publicar en Amplify
 
-Todo se hace desde el navegador, en la consola de AWS. No hacen falta claves: Amplify entra a la base y al S3 con su propio permiso.
+Todo se hace desde el navegador, en la consola de AWS, con Terraform. No hacen falta claves: Amplify entra a la base y al S3 con su propio permiso.
 
 ## Qué se crea
 
@@ -19,21 +19,43 @@ Conviene crear antes una alerta de gasto en AWS Budgets.
 
 ## Pasos
 
-Usa siempre la región **us-east-1 (N. Virginia)**. No todas las regiones ofrecen la base.
+Terraform crea lo necesario con los archivos de `infra/`: el S3, dos permisos (producción y pruebas), la aplicación con su base y la conexión entre ellas. Lo ejecuta una persona con permisos de administración en la cuenta de AWS.
 
 1. **Sube el código.** En el panel: Proyectos → Cambios → Subir.
-2. **Crea el S3.** Consola de AWS → S3 → Crear bucket. Deja activado "Bloquear todo el acceso público". Anota el nombre.
-3. **Crea la aplicación.** Consola de Amplify → Deploy from GitHub → elige solo el repositorio `kinua3` y la rama `main`. Nombre: `kinua`. No cambies las órdenes de compilación: están en `amplify.jsonc`. En esta primera versión la web dará error, porque aún no tiene base.
-4. **Agrega la base y las fotos.** Abre CloudShell (el icono de terminal de la consola de AWS) y pega, con el nombre de tu bucket:
+2. **Da acceso a GitHub.** Consola de Amplify → Deploy from GitHub → instala la aplicación de GitHub de Amplify solo para `kinua3`. Para ahí: no crees la aplicación, la crea Terraform.
+3. **Abre CloudShell** (el icono de terminal de la consola de AWS), en la región **us-east-1**, e instala Terraform comprobando su suma:
 
    ```bash
-   BUCKET=nombre-de-tu-bucket
-   aws amplifygen3 env edit --app kinua --env preview --deploy-on-fork-pull-request disable
-   aws amplifygen3 app edit --app kinua --backend add
-   aws amplifygen3 integration connect s3 --app kinua --env production --name kinua-fotos --id "$BUCKET"
+   V=1.17.3; Z=terraform_${V}_linux_amd64.zip
+   mkdir -p ~/bin /tmp/tfzip && cd /tmp/tfzip
+   curl -fsSO https://releases.hashicorp.com/terraform/$V/$Z
+   curl -fsSO https://releases.hashicorp.com/terraform/$V/terraform_${V}_SHA256SUMS
+   sha256sum -c --ignore-missing terraform_${V}_SHA256SUMS && unzip -o $Z terraform -d ~/bin
    ```
 
-5. **Vuelve a desplegar** producción desde la consola de Amplify. Ese despliegue crea las tablas con `migrations/`.
+4. **Crea todo.** También en CloudShell. Si el repositorio es privado, `git clone` pedirá entrar a GitHub.
+
+   ```bash
+   cd ~ && git clone https://github.com/LuanHuanca/kinua3.git
+   cd kinua3/infra
+   export TF_DATA_DIR=/tmp/tf   # los proveedores no caben en el disco de CloudShell
+   ~/bin/terraform init
+   ~/bin/terraform plan -out=kinua.tfplan
+   ```
+
+   Debe decir `9 to add, 0 to change, 0 to destroy`. Si es así:
+
+   ```bash
+   ~/bin/terraform apply kinua.tfplan
+   ```
+
+5. **Publica.** Crear la aplicación no la publica. Este despliegue crea también las tablas, con `migrations/`:
+
+   ```bash
+   cd ~/kinua3 && aws amplifygen3 deploy --app kinua --env production --region us-east-1
+   ```
+
+   Después, cada subida a `main` publica sola.
 6. **Comprueba** que `https://TU-DIRECCION/salud` responde `{"ok":true}`.
 7. **Crea tu cuenta** en la web y hazte administrador desde CloudShell:
 
@@ -42,6 +64,14 @@ Usa siempre la región **us-east-1 (N. Virginia)**. No todas las regiones ofrece
    ```
 
 Con dominio propio, agrega la variable `URL_PUBLICA` con la dirección completa y vuelve a desplegar: es la que va en los QR.
+
+## Cuidados con Terraform
+
+- **Guarda `infra/terraform.tfstate`.** Es la lista de lo que creó. No va a git. Descarga una copia (CloudShell → Actions → Download file): CloudShell borra su disco tras 120 días sin uso.
+- **No quites `backend = {}`** de `infra/main.tf`: borraría la base con sus datos.
+- `terraform destroy` se detiene a propósito: el S3 y la aplicación están protegidos con `prevent_destroy`.
+- Si falla a medias, corrige la causa y repite `plan` y `apply`: continúa donde quedó.
+- Si falta la credencial, ejecuta `eval "$(aws configure export-credentials --format env)"` y repite.
 
 ## Si la base se pausó
 
@@ -69,6 +99,7 @@ npm run build && npm run e2e:pg
 
 ## Pendiente de comprobar en la cuenta real
 
+- **El Terraform.** Se validó y se simuló el plan, pero no se ha ejecutado contra AWS. Lo más dudoso es si los permisos mínimos de `infra/main.tf` bastan, sobre todo el de la caché.
 - La conexión con la base de Amplify y con el S3 verdadero. Aquí se probó con PostgreSQL 16 y un S3 simulado.
 - **El límite de intentos por dirección IP.** Usa el último valor de `X-Forwarded-For`. Si Amplify pone ahí una dirección suya, todos los visitantes contarían como uno. El límite por correo no depende de eso.
 - Los correos no se verifican: cualquiera puede registrarse con uno ajeno.

@@ -34,7 +34,7 @@ npm start
 
 Es el mismo código: elige según las variables del entorno. Los datos de un sitio no pasan al otro.
 
-Publicar en la nube: [8. Amplify](docs/08-amplify.md). Servidor propio, copias de seguridad y arranque automático: [7. Operación](docs/07-operacion.md).
+Publicar en la nube: [8. Amplify](docs/08-amplify.md), con el Terraform de `infra/`. Servidor propio, copias de seguridad y arranque automático: [7. Operación](docs/07-operacion.md).
 
 ## La idea en una frase
 
