@@ -158,3 +158,4 @@ td.d, th.d { text-align: right; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 /* Al editar o borrar un badge, su ficha ocupa todo el ancho. */
 .badge:has(details[open]) { grid-column: 1 / -1; }
+.claro { background: #fff; border-color: #fff; gap: .65rem; }

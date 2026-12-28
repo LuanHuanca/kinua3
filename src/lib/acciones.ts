@@ -3,9 +3,10 @@ import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as c from "./cuentas.ts";
 import * as j from "./juego.ts";
-import { ejecutar, insertar, todas, tx, una } from "./db.ts";
+import { enviarCorreo, hayCorreo } from "./correo.ts";
+import { ejecutar, enNube, insertar, todas, tx, una } from "./db.ts";
 import { borrarFoto, guardarFoto } from "./fotos.ts";
-import { exigirSesion, iniciarSesion, ip, origen, ponerVista, rutaInterna, terminarSesion } from "./sesion.ts";
+import { exigirSesion, guardarTramite, iniciarSesion, ip, origen, ponerVista, rutaInterna, terminarSesion, tramite } from "./sesion.ts";
 import { COLORES, GLIFOS } from "./tema.ts";
 import { Aviso, ahoraISO, codigo, MAX_ENTERO } from "./util.ts";
 
@@ -39,26 +40,44 @@ const logro = (r: j.Resultado, t: string) =>
 
 /* ── Cuenta ── */
 
-export async function registrarse(_: Estado, f: FormData): Promise<Estado> {
+const conVolver = (ruta: string, f: FormData) => `${ruta}?volver=${encodeURIComponent(rutaInterna(f.get("volver")))}`;
+async function mandarCodigo(correo: string) {
+  const k = await c.crearCodigo(correo);
+  await enviarCorreo(k.correo, `${k.codigo} es tu código de Kinua`,
+    `Tu código para entrar a Kinua es: ${k.codigo}\n\nVale 15 minutos. Escríbelo en la página donde lo pediste y no se lo des a nadie: el equipo nunca te lo va a pedir.\n\nSi no fuiste tú, ignora este correo.`);
+  await guardarTramite(k.token);
+}
+/** Crear cuenta y recuperar contraseña empiezan igual: así no se revela qué correos tienen cuenta. */
+export async function pedirCodigo(_: Estado, f: FormData): Promise<Estado> {
+  const r = await hacer(async () => { await mandarCodigo(txt(f, "correo")); return ""; });
+  if (r?.error) return r;
+  redirect(conVolver("/codigo", f));
+}
+export async function confirmarCodigo(_: Estado, f: FormData): Promise<Estado> {
+  return hacer(async () => { await c.confirmarCodigo(await tramite(), txt(f, "codigo", 20)); return "Correo confirmado."; });
+}
+export async function completarCuenta(_: Estado, f: FormData): Promise<Estado> {
   const r = await hacer(async () => {
-    // Sin límite por red: en un evento todos comparten la misma wifi. Este tope general frena a los robots.
-    await c.limitar("registro", 2000, 60);
-    if (!f.get("acepto")) throw new Aviso("Para crear la cuenta tienes que aceptar el aviso de privacidad.");
-    const id = await c.crearPersona({ correo: txt(f, "correo"), nombre: txt(f, "nombre"), clave: await c.cifrar(String(f.get("clave") ?? "")), ranking: !!f.get("ranking") });
-    await iniciarSesion(id);
+    await iniciarSesion(await c.completarTramite(await tramite(), txt(f, "nombre"), String(f.get("clave") ?? "")));
+    await guardarTramite(null);
     return "";
   });
   if (r?.error) return r;
   redirect(rutaInterna(f.get("volver")));
 }
 export async function entrar(_: Estado, f: FormData): Promise<Estado> {
+  let destino = rutaInterna(f.get("volver"));
   const r = await hacer(async () => {
     await c.limitar(`entrar-ip:${await ip()}`, 1000, 15);
-    await iniciarSesion(await c.comprobarClave(txt(f, "correo"), String(f.get("clave") ?? "")));
+    const p = await c.comprobarClave(txt(f, "correo"), String(f.get("clave") ?? ""));
+    if (!p.verificado && (hayCorreo() || enNube())) {
+      await mandarCodigo(p.correo);
+      destino = conVolver("/codigo", f);
+    } else await iniciarSesion(p.id);
     return "";
   });
   if (r?.error) return r;
-  redirect(rutaInterna(f.get("volver")));
+  redirect(destino);
 }
 export async function salir() {
   await terminarSesion();
@@ -91,12 +110,14 @@ export async function guardarPerfil(_: Estado, f: FormData): Promise<Estado> {
       if (!u) throw new Aviso("Los enlaces tienen que empezar con https://");
       enlaces[k] = u;
     }
+    const nacimiento = txt(f, "nacimiento", 10) || null;
+    if (nacimiento && (!/^\d{4}-\d\d-\d\d$/.test(nacimiento) || nacimiento < "1900-01-01" || nacimiento >= j.hoy())) throw new Aviso("Revisa tu fecha de nacimiento.");
     const archivo = f.get("foto");
     const nueva = archivo instanceof File && archivo.size ? (await guardarFoto(archivo, 400, true)).foto : null;
-    await ejecutar("UPDATE personas SET nombre=?, ocupacion=?, enlaces=?, publico=?, en_ranking=?, alias=?, foto=coalesce(?,foto) WHERE id=?",
-      nombre, txt(f, "ocupacion", 80), JSON.stringify(enlaces), f.get("publico") ? 1 : 0, f.get("ranking") ? 1 : 0, txt(f, "alias", 40), nueva, p.id);
+    await ejecutar("UPDATE personas SET nombre=?, ocupacion=?, ciudad=?, nacimiento=?, enlaces=?, publico=?, en_ranking=?, alias=?, foto=coalesce(?,foto) WHERE id=?",
+      nombre, txt(f, "ocupacion", 80), txt(f, "ciudad", 60), nacimiento, JSON.stringify(enlaces), f.get("publico") ? 1 : 0, f.get("ranking") ? 1 : 0, txt(f, "alias", 40), nueva, p.id);
     if (nueva) await borrarFoto(p.foto);
-    return "Perfil guardado.";
+    return logro({ nuevo: true, puntos: 0, badges: await tx(() => j.evaluarBadges(p.id)) }, "Perfil guardado.");
   });
 }
 export async function borrarCuenta(_: Estado, f: FormData): Promise<Estado> {

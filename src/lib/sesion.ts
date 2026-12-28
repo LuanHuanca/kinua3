@@ -6,7 +6,8 @@ import { cache } from "react";
 import { carpetaDatos, enNube } from "./db.ts";
 import { abrirSesion, cerrarSesion, comunidadesDe, DIAS_SESION, personaDeSesion, type Nivel, type Persona } from "./cuentas.ts";
 
-const NOMBRE = "kinua_sesion", VISTA = "kinua_vista";
+const NOMBRE = "kinua_sesion", VISTA = "kinua_vista", TRAMITE = "kinua_tramite";
+const segura = () => enNube() || !!process.env.URL_PUBLICA?.startsWith("https://");
 
 /** El vigilante del servidor mira la fecha de este archivo para no apagarlo mientras alguien usa la web. */
 let ultimoUso = 0;
@@ -47,8 +48,22 @@ export async function exigirEquipo(nivel: Nivel = "atender") {
 export async function iniciarSesion(id: number) {
   (await cookies()).set(NOMBRE, await abrirSesion(id), {
     httpOnly: true, sameSite: "lax", path: "/", maxAge: DIAS_SESION * 86400,
-    secure: enNube() || !!process.env.URL_PUBLICA?.startsWith("https://"),
+    secure: segura(),
   });
+}
+/** El token de quien pidió un código por correo. */
+export const tramite = async () => (await cookies()).get(TRAMITE)?.value ?? "";
+export async function guardarTramite(t: string | null) {
+  const c = await cookies();
+  if (t) c.set(TRAMITE, t, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 2700, secure: segura() });
+  else c.delete(TRAMITE);
+}
+const IDA = "kinua_google";
+export const guardarIda = async (v: string) => { (await cookies()).set(IDA, v, { httpOnly: true, sameSite: "lax", path: "/entrar/google", maxAge: 600, secure: segura() }); };
+export async function sacarIda() {
+  const c = await cookies(), v = c.get(IDA)?.value;
+  c.set(IDA, "", { path: "/entrar/google", maxAge: 0 });
+  return v;
 }
 export async function terminarSesion() {
   const c = await cookies();

@@ -305,8 +305,9 @@ async function racha(persona: number): Promise<number> {
 
 /** Da los badges automáticos que falten. Devuelve los nombres de los nuevos. */
 export async function evaluarBadges(persona: number): Promise<string[]> {
-  const n = (await una<Record<"eventos" | "comunidades" | "evals" | "fotos" | "fuera" | "speaker" | "voluntario", number>>(
+  const n = (await una<Record<"perfil" | "eventos" | "comunidades" | "evals" | "fotos" | "fuera" | "speaker" | "voluntario", number>>(
     `SELECT
+      CASE WHEN p.foto IS NOT NULL AND p.ocupacion <> '' AND p.ciudad <> '' AND p.nacimiento IS NOT NULL THEN 1 ELSE 0 END perfil,
       (SELECT count(*) FROM participaciones WHERE persona_id = p.id) eventos,
       (SELECT count(DISTINCT e.comunidad_id) FROM participaciones x JOIN eventos e ON e.id = x.evento_id WHERE x.persona_id = p.id) comunidades,
       (SELECT count(*) FROM evaluaciones WHERE persona_id = p.id) evals,
@@ -316,7 +317,7 @@ export async function evaluarBadges(persona: number): Promise<string[]> {
       (SELECT count(*) FROM participaciones WHERE persona_id = p.id AND papel='voluntario') voluntario
      FROM personas p WHERE p.id = ?`, persona))!;
   const logros: Record<string, boolean> = {
-    "primera-vez": n.eventos >= 1, constante: n.eventos >= 3 && await racha(persona) >= 3, "cinco-eventos": n.eventos >= 5,
+    "perfil-completo": !!n.perfil, "primera-vez": n.eventos >= 1, constante: n.eventos >= 3 && await racha(persona) >= 3, "cinco-eventos": n.eventos >= 5,
     "diez-eventos": n.eventos >= 10, explorador: n.comunidades >= 2, "buen-oido": n.evals >= 10, reportero: n.fotos >= 5,
     "mas-alla": n.fuera >= 3, speaker: n.speaker >= 1, "manos-a-la-obra": n.voluntario >= 1,
   };

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Escalera, TarjetaEvento, TarjetaReto, Vacio } from "@/componentes/piezas";
+import { faltaEnPerfil } from "@/lib/cuentas";
 import { todas, una } from "@/lib/db";
 import { enCurso, estadoReto, eventosPublicados, nivelDe, PUNTOS, retosVisibles, saldos, xpDelAnio } from "@/lib/juego";
 import { yo } from "@/lib/sesion";
@@ -33,6 +34,7 @@ export default async function Inicio() {
   const presente = hoy && await una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", p.id, hoy.id);
   const estados = new Map((await todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", p.id)).map((x) => [x.reto_id, x.estado]));
   const mios = new Set((await todas<{ e: number }>("SELECT evento_id e FROM participaciones WHERE persona_id = ?", p.id)).map((x) => x.e));
+  const falta = faltaEnPerfil(p);
   const abiertos = (await retosVisibles()).filter((r) => estadoReto(r) === "abierto" && !["aprobado", "pendiente"].includes(estados.get(r.id) ?? "") && (r.momento === "fuera" || mios.has(r.evento_id!)));
   return (
     <main className="pagina">
@@ -50,6 +52,9 @@ export default async function Inicio() {
         <div className="avance"><i style={{ width: `${nivel.avance}%` }} /></div>
         <div className="fila"><Link className="boton segundo crece" href="/swag">Swag</Link><Link className="boton segundo crece" href="/ranking">Ranking</Link></div>
       </section>
+      {falta.length > 0 && <section className="caja"><h2>Completa tu perfil</h2>
+        <p>Llevas {4 - falta.length} de 4. Te falta: {falta.join(", ")}.</p><div className="avance"><i style={{ width: `${(4 - falta.length) * 25}%` }} /></div>
+        <div className="fila"><Link className="boton segundo" href="/perfil/editar">Completar y ganar un badge</Link></div></section>}
       <section className="pila"><div className="fila entre"><h2>Retos abiertos</h2><Link href="/retos">Ver todos</Link></div>
         {abiertos.length ? <div className="dos">{abiertos.slice(0, 4).map((r) => <TarjetaReto key={r.id} r={r} estado={estados.get(r.id)} />)}</div> : <Vacio>Estás al día. Pronto habrá más retos.</Vacio>}</section>
       <section className="pila"><h2>Próximos eventos</h2>
