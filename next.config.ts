@@ -12,6 +12,8 @@ const config: NextConfig = {
   // Queda escrito en la compilación: la web sabe que no puede guardar nada en disco.
   env: { KINUA_NUBE: process.env.KINUA_NUBE ?? "" },
   serverExternalPackages: ["sharp", "pg", "@aws-amplifygen3/db-js", "@aws-sdk/client-s3"],
+  // Que el paquete para la nube nunca arrastre la base ni las fotos de esta máquina.
+  outputFileTracingExcludes: { "/**": ["./datos/**", "./referencias/**"] },
   turbopack: { root: import.meta.dirname },
   // Las fotos de los retos llegan por acciones de servidor.
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
