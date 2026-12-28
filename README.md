@@ -22,7 +22,9 @@ npm start
 | `npm run demo` | Carga datos inventados |
 | `npm run check` | Tipos y pruebas de las reglas |
 | `npm run e2e` | Recorrido completo; antes, `npm run build` |
-| `npm run test:pg` y `npm run e2e:pg` | Lo mismo con PostgreSQL ([cómo](docs/08-amplify.md#probar-con-postgresql)) |
+| `npm run crud` | Crear, ver, editar y borrar con cada rol, y permisos |
+| `npm run estres` | 200 personas a la vez y golpes simultáneos |
+| `npm run test:pg`, `e2e:pg`, `crud:pg` y `estres:pg` | Lo mismo con PostgreSQL ([cómo](docs/08-amplify.md#probar-con-postgresql)) |
 | `npm run build:amplify` | Compila el paquete para Amplify |
 
 ## Dónde funciona
@@ -52,6 +54,7 @@ Publicar en la nube: [8. Amplify](docs/08-amplify.md), con el Terraform de `infr
 | [6. Plan](docs/06-plan.md) | Qué está hecho y qué falta |
 | [7. Operación](docs/07-operacion.md) | Servidor propio, copias y día del evento |
 | [8. Amplify](docs/08-amplify.md) | Publicar en la nube |
+| [9. Pruebas](docs/09-pruebas.md) | Resultados y guion para probar en el navegador |
 
 Diagramas: [recorrido del asistente](docs/recorrido.diagrama) y [arquitectura](docs/arquitectura.diagrama).
 
