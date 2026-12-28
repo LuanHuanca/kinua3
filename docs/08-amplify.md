@@ -61,6 +61,23 @@ Terraform crea lo necesario con los archivos de `infra/`: el S3, dos permisos (p
 
 Con dominio propio, agrega la variable `URL_PUBLICA` con la dirección completa y vuelve a desplegar: es la que va en los QR.
 
+## Correo y Google
+
+Cuatro variables en producción. Valen desde la siguiente publicación. Las secretas se piden al ejecutar y no se ven:
+
+```bash
+aws amplifygen3 var set CORREO_USUARIO tu-cuenta@gmail.com --app kinua --env production --region us-east-1
+aws amplifygen3 var set CORREO_CLAVE --secret --app kinua --env production --region us-east-1
+aws amplifygen3 var set GOOGLE_CLIENT_ID el-id.apps.googleusercontent.com --app kinua --env production --region us-east-1
+aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --app kinua --env production --region us-east-1
+```
+
+- **`CORREO_CLAVE`** es una [contraseña de aplicación](https://myaccount.google.com/apppasswords); exige la verificación en dos pasos. Gmail permite unos 500 correos al día.
+- **Google:** en [Google Cloud](https://console.cloud.google.com/auth/clients), cliente de tipo aplicación web, con `https://kinua.amplify.app/entrar/google/vuelta` como URI de redireccionamiento. Público externo y publicada en producción.
+- **Con dominio propio:** cambia esa URI y `URL_PUBLICA`. Para usar otro servidor de correo, como Amazon SES, define `CORREO_SMTP` (`smtps://servidor:465`) y `CORREO_DE`.
+
+Sin correo configurado, en la nube no se pueden crear cuentas con correo. Sin Google configurado, el botón no aparece.
+
 ## Cuidados con Terraform
 
 - **Guarda `infra/terraform.tfstate`.** Es la lista de lo que creó. No va a git. Descarga una copia (CloudShell → Actions → Download file): CloudShell borra su disco tras 120 días sin uso.
@@ -96,5 +113,5 @@ npm run build && npm run e2e:pg
 ## Pendiente de comprobar en la cuenta real
 
 - **El límite de entradas por dirección IP** (1000 cada 15 minutos) usa el último valor de `X-Forwarded-For`. Si Amplify pone ahí una dirección suya, todos los visitantes contarían como uno. El límite por correo no depende de eso.
-- Los correos no se verifican: cualquiera puede registrarse con uno ajeno.
+- El envío con la cuenta real de Gmail y la entrada con el Google verdadero. Aquí se probaron con servidores simulados.
 - Aviso de `better-auth` (GHSA-q747-mqgr-4gh7): llega dentro del conector oficial `@aws-amplifygen3/db-js`. Afecta al registro por teléfono, que Kinua no usa. Actualizar el conector cuando AWS publique el arreglo.

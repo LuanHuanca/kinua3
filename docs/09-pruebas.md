@@ -7,6 +7,7 @@ Usan una base temporal; nunca tocan la real. Antes, `npm run build`.
 | Comando | Qué comprueba |
 |---|---|
 | `npm run crud` | Todo lo que manejan el equipo y cada persona, y 84 intentos sin permiso |
+| `npm run cuentas` | Código por correo, recuperar contraseña, Google y sus abusos |
 | `npm run estres` | 200 registros desde la misma wifi, 200 check-in, golpes simultáneos y 50 personas navegando |
 
 `ESTRES_GENTE` (máximo 1900) y `ESTRES_SEGUNDOS` cambian la carga.

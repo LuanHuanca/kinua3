@@ -4,7 +4,9 @@ Esto es una guía práctica, no asesoría legal. Falta revisar la ley de datos d
 
 ## Datos personales
 
-- Se pide solo **correo y nombre**. Foto, ocupación y enlaces son opcionales. Documento y teléfono no se piden.
+- Se pide solo **correo y nombre**. Foto, ocupación, ciudad, fecha de nacimiento y enlaces son opcionales.
+- La fecha de nacimiento solo la ve la propia persona; el equipo tampoco la ve en el panel.
+- De Google se recibe nombre, correo y un identificador. Documento y teléfono no se piden.
 - El correo nunca es público.
 - El perfil empieza privado. La persona decide si lo publica.
 - En el ranking, cada persona elige entre su nombre, un alias o no aparecer. Al inicio **no aparece**; la web la invita a sumarse.
