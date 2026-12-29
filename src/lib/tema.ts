@@ -1,3 +1,4 @@
+import { DIBUJOS } from "./dibujos.ts";
 /** La marca, según AWS_Master_Deck.pptx. Único sitio donde se definen colores y glifos. */
 export const TEMAS = { naranja: "#FF6200", morado: "#B052FF", verde: "#6EE750", rosa: "#FF4D8B", azul: "#0578FF" } as const;
 export type Color = keyof typeof TEMAS;
@@ -22,3 +23,5 @@ export const GLIFOS = {
   d3: "M6.4 25.2C15.3 25.8 22.4 32.9 23 41.8C23.1 42.4 22.6 43 21.9 43L16.1 43C15.5 43 15 42.5 15 42C14.5 37.4 10.8 33.7 6.2 33.3C5.7 33.2 5.2 32.7 5.2 32.1L5.2 26.3C5.2 25.7 5.8 25.1 6.4 25.2ZM41.6 25.1C42.3 25.1 42.8 25.6 42.8 26.3L42.8 32C42.8 32.6 42.4 33.1 41.8 33.2C37.3 33.7 33.6 37.3 33.1 41.9C33.1 42.5 32.6 42.9 32 42.9L26.2 42.9C25.5 42.9 25 42.3 25.1 41.7C25.7 32.8 32.8 25.7 41.6 25.1ZM32 5.3C32.6 5.3 33.1 5.7 33.1 6.3C33.6 10.9 37.2 14.5 41.8 15C42.4 15 42.8 15.5 42.8 16.1L42.8 21.9C42.8 22.6 42.3 23.1 41.6 23.1C32.8 22.5 25.6 15.3 25 6.5C25 5.8 25.5 5.3 26.2 5.3L32 5.3ZM21.8 5.3C22.5 5.3 23 5.8 22.9 6.5C22.3 15.3 15.2 22.4 6.4 23.1C5.7 23.1 5.2 22.6 5.2 21.9L5.2 16.1C5.2 15.5 5.6 15 6.2 15C10.7 14.5 14.4 10.9 14.9 6.3C14.9 5.7 15.4 5.3 16 5.3L21.8 5.3Z",
 } as const;
 export type NombreGlifo = keyof typeof GLIFOS;
+/** Un badge lleva un dibujo de La Paz o un glifo del kit. */
+export const esIcono = (i: string) => Object.hasOwn(DIBUJOS, i) || Object.hasOwn(GLIFOS, i);
