@@ -47,6 +47,11 @@ export function Badge({ b }: { b: TBadge }) {
   );
 }
 
+/** La foto del artículo o, si no tiene, un bloque con la marca. */
+export const FotoSwag = ({ a }: { a: { id: number; nombre: string; foto: string | null } }) => a.foto
+  ? <img className="producto" src={`/fotos/${a.foto}`} alt={a.nombre} loading="lazy" />
+  : <div className="producto sin-foto"><Glifo g={Object.keys(GLIFOS)[a.id % 12]!} c={COLORES[a.id % 5]!} /></div>;
+
 export async function Qr({ texto }: { texto: string }) {
   const svg = await QRCode.toString(texto, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
   return <div className="qrcaja" role="img" aria-label="Código QR" dangerouslySetInnerHTML={{ __html: svg }} />;

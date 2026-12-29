@@ -268,4 +268,8 @@ INSERT INTO charlas (evento_id, titulo, ponente, inicio, fin, qr) SELECT id, 'Fu
 INSERT INTO charlas (evento_id, titulo, ponente, inicio, fin, qr) SELECT id, 'Orca: orquestación de agentes', 'Moisés Silva', '2026-12-22T19:00', '2026-12-22T20:30', 'QXZQAP' FROM eventos WHERE enlace = 'https://www.meetup.com/aws-user-group-la-paz/events/317893739/' AND comunidad_id = (SELECT id FROM comunidades WHERE nombre = 'AWS User Group La Paz');
 INSERT INTO charlas (evento_id, titulo, ponente, inicio, fin, qr) SELECT id, 'AWS Architecture Challenge: el desafío de las cartas', 'Juan Jose Miranda', '2026-12-22T20:30', '2026-12-22T22:00', 'T5MRC8' FROM eventos WHERE enlace = 'https://www.meetup.com/aws-user-group-la-paz/events/317893739/' AND comunidad_id = (SELECT id FROM comunidades WHERE nombre = 'AWS User Group La Paz');
 `,
+  // Cada artículo de swag puede llevar una foto.
+  `
+ALTER TABLE articulos ADD COLUMN foto TEXT;
+`,
 ];

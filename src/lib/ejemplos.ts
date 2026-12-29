@@ -17,6 +17,18 @@ async function escena(d: NombreDibujo, fondo: string, otro: string) {
   return escribirFoto(await sharp(Buffer.from(svg)).webp({ quality: 82 }).toBuffer());
 }
 
+/** Productos dibujados, para ver la vitrina de swag. */
+async function producto(tipo: "sticker" | "taza" | "polera" | "pin", d: NombreDibujo, fondo: string) {
+  const f = tema(fondo), pon = (x: number, y: number, s: number, n: string, h: string, b: string) => `<g transform="translate(${x} ${y}) scale(${s})">${pintar(d, n, h, b)}</g>`;
+  const forma = {
+    sticker: `<g transform="rotate(-6 400 400)"><rect x="150" y="150" width="500" height="500" rx="90" fill="#fff"/><rect x="180" y="180" width="440" height="440" rx="66" fill="${tema("verde")}"/>${pon(220, 220, 7.5, "#000", tema("verde"), "#fff")}</g>`,
+    taza: `<path fill="none" stroke="#fff" stroke-width="46" d="M560 320h50a90 90 0 0 1 0 190h-60"/><path fill="#fff" d="M170 220h400v330a70 70 0 0 1-70 70H240a70 70 0 0 1-70-70z"/>${pon(250, 300, 5, "#000", "#fff", tema("naranja"))}`,
+    polera: `<path fill="#101215" d="M290 130c30 50 190 50 220 0l150 70 70 170-110 45-30-60v315H210V355l-30 60-110-45 70-170z"/>${pon(280, 290, 5, "#fff", "#101215", tema("naranja"))}`,
+    pin: `<circle cx="400" cy="400" r="240" fill="#101215"/><circle cx="400" cy="400" r="212" fill="${tema("rosa")}"/>${pon(256, 256, 6, "#000", tema("rosa"), "#fff")}`,
+  }[tipo];
+  return escribirFoto(await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="${f}"/>${forma}</svg>`)).webp({ quality: 85 }).toBuffer());
+}
+
 /** Todo o nada: si algo falla, no queda a medias. */
 export const cargarEjemplos = () => tx(async () => {
   if (await una("SELECT 1 FROM comunidades WHERE ejemplo = 1")) throw new Aviso("Ya hay datos de ejemplo.");
@@ -103,6 +115,6 @@ export const cargarEjemplos = () => tx(async () => {
     await j.revisar(x, equipo, true);
     for (const p of gente.slice(0, 3 + ((n * 3) % 9))) await ejecutar("INSERT INTO aplausos VALUES (?,?)", p, x);
   }
-  for (const [c, n, costo, ex] of [[ug, "Sticker", 40, 60], [ug, "Taza", 250, 12], [ug, "Polera", 500, 8], [sbg, "Pin", 60, 30]] as const)
-    await ejecutar("INSERT INTO articulos (comunidad_id,nombre,costo,existencias) VALUES (?,?,?,?)", c, n, costo, ex);
+  for (const [c, n, costo, ex, tipo, d, fondo] of [[ug, "Sticker", 40, 60, "sticker", "teleferico", "morado"], [ug, "Taza", 250, 12, "taza", "saltena", "azul"], [ug, "Polera", 500, 8, "polera", "illimani", "naranja"], [sbg, "Pin", 60, 30, "pin", "chakana", "verde"]] as const)
+    await ejecutar("INSERT INTO articulos (comunidad_id,nombre,costo,existencias,foto) VALUES (?,?,?,?,?)", c, n, costo, ex, await producto(tipo, d, fondo));
 });

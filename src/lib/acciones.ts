@@ -313,8 +313,16 @@ export async function guardarArticulo(_: Estado, f: FormData): Promise<Estado> {
     const costo = num(f, "costo"), n = num(f, "existencias");
     if (costo < 1 || costo > 100000 || n < 0 || n > 100000) throw new Aviso("Revisa el costo y la cantidad.");
     const nombre = obligatorio(f, "nombre", "nombre", 80);
-    if (id) await ejecutar("UPDATE articulos SET nombre=?,costo=?,existencias=? WHERE id=?", nombre, costo, n, id);
-    else await ejecutar("INSERT INTO articulos (comunidad_id,nombre,costo,existencias) VALUES (?,?,?,?)", comunidad!, nombre, costo, n);
+    const archivo = f.get("foto"), nueva = archivo instanceof File && archivo.size ? (await guardarFoto(archivo, 800, true)).foto : null;
+    const previa = id ? (await una<{ foto: string | null }>("SELECT foto FROM articulos WHERE id = ?", id))?.foto : null;
+    try {
+      if (id) await ejecutar("UPDATE articulos SET nombre=?,costo=?,existencias=?,foto=coalesce(?,foto) WHERE id=?", nombre, costo, n, nueva, id);
+      else await ejecutar("INSERT INTO articulos (comunidad_id,nombre,costo,existencias,foto) VALUES (?,?,?,?,?)", comunidad!, nombre, costo, n, nueva);
+    } catch (e) {
+      await borrarFoto(nueva);
+      throw e;
+    }
+    if (nueva) await borrarFoto(previa);
     await c.anotar(p.id, "articulo", `${nombre}: ${costo} puntos, ${n} unidades`);
     return "Artículo guardado.";
   });
@@ -479,7 +487,8 @@ export async function borrarEjemplos(_: Estado, f: FormData): Promise<Estado> {
     // Si alguien real participó en un evento de ejemplo, su cuenta sigue y pierde solo esos puntos.
     const fotos = await todas<{ foto: string }>(
       `SELECT x.foto FROM envios x JOIN personas p ON p.id = x.persona_id JOIN retos r ON r.id = x.reto_id JOIN comunidades c ON c.id = r.comunidad_id
-       WHERE x.foto IS NOT NULL AND (p.ejemplo = 1 OR c.ejemplo = 1)`);
+       WHERE x.foto IS NOT NULL AND (p.ejemplo = 1 OR c.ejemplo = 1)
+       UNION ALL SELECT a.foto FROM articulos a JOIN comunidades c ON c.id = a.comunidad_id WHERE a.foto IS NOT NULL AND c.ejemplo = 1`);
     await tx(async () => {
       await ejecutar("DELETE FROM comunidades WHERE ejemplo = 1");
       await ejecutar("DELETE FROM personas WHERE ejemplo = 1");
