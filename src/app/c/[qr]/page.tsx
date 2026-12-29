@@ -24,10 +24,10 @@ export default async function Ficha({ params }: PageProps<"/c/[qr]">) {
     <main className="pagina media">
       <section className="fila"><Avatar nombre={x.nombre} foto={x.foto} lado={84} /><div className="crece"><h1>{x.nombre}</h1>{x.ocupacion && <p className="tenue">{x.ocupacion}</p>}</div></section>
       <section className="pila"><h2>Check-in</h2>{!eventos.length && <Vacio>No hay ningún evento abierto ahora.</Vacio>}
-        {eventos.map((e) => <div className="caja" key={e.id}><h3>{e.titulo}</h3>{dentro.has(e.id) ? <p className="aviso">Ya está adentro.</p> : <Formulario accion={checkin} boton="Hacer check-in"><input type="hidden" name="persona" value={x.id} /><input type="hidden" name="evento" value={e.id} /></Formulario>}</div>)}</section>
+        {eventos.map((e) => <div className="caja" key={e.id}><h3>{e.titulo}</h3>{dentro.has(e.id) ? <p className="aviso">Ya está adentro.</p> : <Formulario accion={checkin} boton="Hacer check-in"><input type="hidden" name="qr" value={qr} /><input type="hidden" name="evento" value={e.id} /></Formulario>}</div>)}</section>
       {mesas.map(({ c, saldo, arts }) => arts.length > 0 &&
         <section className="pila" key={c.id}><div className="fila entre"><h2>Swag</h2><span className="chapa si">Saldo {saldo}</span></div><p className="tenue">{c.nombre}</p>
-          {saldo >= arts[0]!.costo ? <Formulario accion={entregar} boton="Entregar y descontar"><input type="hidden" name="persona" value={x.id} /><label>Artículo<select name="articulo" required defaultValue=""><option value="" disabled>Elige…</option>{arts.map((a) => <option key={a.id} value={a.id} disabled={a.costo > saldo}>{a.nombre} · {a.costo} puntos</option>)}</select></label></Formulario> : <p>Todavía no le alcanza para ningún artículo.</p>}</section>)}
+          {saldo >= arts[0]!.costo ? <Formulario accion={entregar} boton="Entregar y descontar"><input type="hidden" name="qr" value={qr} /><label>Artículo<select name="articulo" required defaultValue=""><option value="" disabled>Elige…</option>{arts.map((a) => <option key={a.id} value={a.id} disabled={a.costo > saldo}>{a.nombre} · {a.costo} puntos</option>)}</select></label></Formulario> : <p>Todavía no le alcanza para ningún artículo.</p>}</section>)}
     </main>
   );
 }

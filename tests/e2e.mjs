@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import sharp from "sharp";
 import { arrancar } from "./web.mjs";
 
-const { B, Cliente, uno, hayFoto, motor, rutaAcceso, terminar } = await arrancar();
+const { B, Cliente, uno, todos, hayFoto, motor, rutaAcceso, terminar } = await arrancar();
 try {
   const ana = new Cliente(), beto = new Cliente(), admin = new Cliente(), nadie = new Cliente();
 
@@ -75,10 +75,11 @@ try {
   assert.equal((await nadie.ir(`/p/${A.slug}`)).status, 404, "el perfil empieza privado");
   assert.match(await (await admin.ir("/equipo/reporte/csv")).text(), /Ana Prueba,ana@ejemplo\.test,1,1,1,90/);
 
-  // Borrados
+  // Borrados. Un badge automático de alguien ajeno a los ejemplos no se toca, ni su fecha.
+  await uno("INSERT INTO badges_persona SELECT p.id, b.id, NULL, '2026-01-01' FROM personas p, badges b WHERE p.correo='admin@ejemplo.test' AND b.clave='explorador' RETURNING badge_id");
   await admin.hacer("/equipo/comunidades", "Borrar ejemplos", { confirmar: "BORRAR" });
   assert.equal((await uno("SELECT count(*) n FROM personas")).n, 3);
-  assert.equal((await uno("SELECT count(*) n FROM badges_persona")).n, 0);
+  assert.deepEqual((await todos("SELECT en FROM badges_persona")).map((x) => x.en), ["2026-01-01"]);
   await admin.html("/equipo"); await ana.html("/perfil");
   // Los eventos reales siguen, y los ejemplos se pueden volver a cargar desde el panel
   assert.equal((await uno("SELECT count(*) n FROM eventos WHERE enlace LIKE '%meetup.com%'")).n, 10);

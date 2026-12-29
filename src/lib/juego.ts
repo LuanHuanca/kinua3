@@ -78,6 +78,10 @@ export const saldos = (persona: number) =>
 export const xpDelAnio = async (persona: number, anio: string) =>
   (await una<{ s: number }>("SELECT coalesce(sum(xp),0) s FROM movimientos WHERE persona_id = ? AND dia BETWEEN ? AND ?", persona, `${anio}-01-01`, `${anio}-12-31`))!.s;
 
+/** Si la persona ya pasó por la comunidad. Sin esto, dar un punto serviría para ver el correo de cualquiera. */
+export const conocida = async (persona: number, comunidad: number) =>
+  !!await una("SELECT 1 FROM participaciones x JOIN eventos e ON e.id = x.evento_id WHERE x.persona_id = ?1 AND e.comunidad_id = ?2 UNION ALL SELECT 1 FROM movimientos WHERE persona_id = ?1 AND comunidad_id = ?2 LIMIT 1", persona, comunidad);
+
 /* ── Asistencia ── */
 
 export type Resultado = { nuevo: boolean; puntos: number; badges: string[] };
@@ -152,8 +156,9 @@ export async function asistirCharla(persona: number, qr: string, ahora?: string)
       persona, comunidad: e.comunidad_id, evento: e.id, accion: "charla", referencia: ch.id,
       puntos: PUNTOS.charla, motivo: `Charla: ${ch.titulo}`, zona: e.zona,
     });
-    return { nuevo: true, puntos, badges: await evaluarBadges(persona), charla: ch };
-  });
+    // Ningún badge depende de las charlas. Llave propia: toda la sala escanea a la vez.
+    return { nuevo: true, puntos, badges: [], charla: ch };
+  }, `persona:${persona}`);
 }
 
 export async function evaluarCharla(persona: number, charlaId: number, nota: number, comentario: string): Promise<Resultado> {
@@ -304,8 +309,8 @@ async function racha(persona: number): Promise<number> {
   return mejor;
 }
 
-/** Da los badges automáticos que falten. Devuelve los nombres de los nuevos. */
-export async function evaluarBadges(persona: number): Promise<string[]> {
+/** Las claves de los badges automáticos que le corresponden. */
+async function logrosDe(persona: number): Promise<string[]> {
   const n = (await una<Record<"perfil" | "eventos" | "comunidades" | "evals" | "fotos" | "fuera" | "speaker" | "voluntario", number>>(
     `SELECT
       CASE WHEN p.foto IS NOT NULL AND p.ocupacion <> '' AND p.ciudad <> '' AND p.nacimiento IS NOT NULL THEN 1 ELSE 0 END perfil,
@@ -322,13 +327,23 @@ export async function evaluarBadges(persona: number): Promise<string[]> {
     "diez-eventos": n.eventos >= 10, explorador: n.comunidades >= 2, "buen-oido": n.evals >= 10, reportero: n.fotos >= 5,
     "mas-alla": n.fuera >= 3, speaker: n.speaker >= 1, "manos-a-la-obra": n.voluntario >= 1,
   };
-  const nuevos: string[] = [];
-  for (const [clave, si] of Object.entries(logros)) {
-    if (!si) continue;
-    const b = await una<Badge>(`SELECT b.* FROM badges b WHERE b.clave = ? AND ${VIGENTE}`, clave, hoy());
-    if (b && (await ejecutar("INSERT INTO badges_persona VALUES (?,?,NULL,?) ON CONFLICT DO NOTHING", persona, b.id, ahoraISO())).cambios) nuevos.push(b.nombre);
-  }
-  return nuevos;
+  return Object.keys(logros).filter((k) => logros[k]);
+}
+const huecos = (x: string[]) => x.map(() => "?").join(",");
+/** Da los badges automáticos que falten. Devuelve los nombres de los nuevos. */
+export async function evaluarBadges(persona: number): Promise<string[]> {
+  const claves = await logrosDe(persona);
+  if (!claves.length) return [];
+  const nuevos = await todas<{ badge_id: number }>(
+    `INSERT INTO badges_persona SELECT CAST(? AS INTEGER), b.id, NULL, ? FROM badges b WHERE b.clave IN (${huecos(claves)}) AND ${VIGENTE} ON CONFLICT DO NOTHING RETURNING badge_id`,
+    persona, ahoraISO(), ...claves, hoy());
+  if (!nuevos.length) return [];
+  return (await todas<{ nombre: string }>(`SELECT nombre FROM badges WHERE id IN (${lista(nuevos.map((x) => x.badge_id))}) ORDER BY orden, id`)).map((x) => x.nombre);
+}
+/** Al borrar los ejemplos: quita solo los automáticos que ya no le corresponden y respeta la fecha de los demás. */
+export async function repasarBadges(persona: number) {
+  const claves = await logrosDe(persona);
+  await ejecutar(`DELETE FROM badges_persona WHERE persona_id = ? AND dado_por IS NULL AND badge_id IN (SELECT id FROM badges WHERE comunidad_id IS NULL AND clave NOT IN (${huecos(claves) || "''"}))`, persona, ...claves);
 }
 
 /** Los ganados primero, aunque ya no se den; de los pendientes, solo los automáticos vigentes. */
@@ -354,12 +369,12 @@ export async function ranking(f: { anio: string; mes?: string; comunidad?: numbe
   return todas<Puesto>(
     `SELECT p.id, CASE WHEN p.alias <> '' THEN p.alias ELSE p.nombre END nombre,
        CASE WHEN p.alias = '' AND p.publico = 1 THEN p.slug END slug, CASE WHEN p.alias = '' THEN p.foto END foto,
-       sum(m.xp) xp, count(DISTINCT CASE WHEN m.accion = 'checkin' THEN m.evento_id END) eventos,
+       sum(m.xp) xp, count(CASE WHEN m.accion = 'checkin' THEN 1 END) eventos,
        rank() OVER (ORDER BY sum(m.xp) DESC) puesto
      FROM movimientos m JOIN personas p ON p.id = m.persona_id
      WHERE p.en_ranking = 1 AND ${SIN_EQUIPO} AND (CAST(?1 AS INTEGER) IS NOT NULL OR m.dia BETWEEN ?2 AND ?3)
        AND (CAST(?1 AS INTEGER) IS NULL OR m.evento_id = CAST(?1 AS INTEGER)) AND (CAST(?4 AS INTEGER) IS NULL OR m.comunidad_id = CAST(?4 AS INTEGER))
-     GROUP BY p.id HAVING sum(m.xp) > 0 ORDER BY xp DESC, eventos DESC, p.nombre LIMIT ?5`,
+     GROUP BY p.id HAVING sum(m.xp) > 0 ORDER BY xp DESC, eventos DESC, nombre LIMIT ?5`,
     f.evento ?? null, f.mes ? `${f.mes}-01` : `${f.anio}-01-01`, f.mes ? `${f.mes}-31` : `${f.anio}-12-31`, f.comunidad ?? null, limite);
 }
 

@@ -49,10 +49,16 @@ try {
 
   // Charlas
   const ch = { titulo: "Charla A", ponente: "Persona", inicio: hora(-20).slice(11), fin: hora(60).slice(11) };
-  const cruza = ch.fin <= ch.inicio || hora(-30).slice(0, 10) !== hora(60).slice(0, 10);
-  if (cruza) Object.assign(ch, { inicio: "00:00", fin: "23:59" });
   await org.hacer(E, "Agregar", ch); await org.hacer(E, "Agregar", { ...ch, titulo: "Charla B" });
   assert.match((await org.hacer(E, "Agregar", { ...ch, fin: ch.inicio })).msg, /horas/);
+  assert.match((await org.hacer(E, "Agregar", { ...ch, inicio: "99:99", fin: "99:99" })).msg, /horas/);
+  assert.match((await org.hacer("/equipo", "Crear evento", { ...datosEv, inicio: "2026-99-99T99:99", fin: "2027-99-99T99:99" })).msg, /no existe/);
+  // Un evento que pasa de medianoche, y que luego cambia de día
+  await org.hacer("/equipo", "Crear evento", { ...datosEv, titulo: "Crud noche", inicio: "2027-05-14T20:00", fin: "2027-05-15T01:00" });
+  const noche = (await uno("SELECT id FROM eventos WHERE titulo='Crud noche'")).id, N = `/equipo/eventos/${noche}`;
+  await org.hacer(N, "Agregar", { titulo: "Tarde", ponente: "", inicio: "23:30", fin: "00:15" });
+  await org.hacer(N, "Guardar cambios", { ...datosEv, titulo: "Crud noche", inicio: "2027-05-21T20:00", fin: "2027-05-22T01:00" });
+  assert.deepEqual({ ...await uno("SELECT inicio, fin FROM charlas WHERE evento_id=?", noche) }, { inicio: "2027-05-21T23:30", fin: "2027-05-22T00:15" });
   const [cA, cB] = await todos("SELECT * FROM charlas WHERE evento_id=? ORDER BY titulo", ev);
   assert.match((await org.hacer(E, "Guardar", { ...ch, titulo: "Charla A2" }, `name="id" value="${cA.id}"`)).msg, /guardada/);
   assert.equal((await uno("SELECT titulo t FROM charlas WHERE id=?", cA.id)).t, "Charla A2");
@@ -155,6 +161,10 @@ try {
   assert.match((await org.hacer(P, "Ajustar", { comunidad: String(c1), puntos: "25", motivo: "Ayudó" })).msg, /ajustados/);
   await org.hacer(P, "Ajustar", { comunidad: String(c1), puntos: "-10", motivo: "Error" });
   assert.match((await org.hacer(P, "Ajustar", { comunidad: String(c1), puntos: "-200", motivo: "x" })).msg, /negativo/);
+  // Dar un punto a alguien ajeno abriría su ficha, con su correo
+  assert.match((await org.hacer(P, "Ajustar", { comunidad: String(c1), puntos: "1", motivo: "x", persona: String(X.id) })).msg, /no pasó/);
+  assert.match((await org.hacer(P, "Dar badge", { badge: String(bg), persona: String(X.id) }).catch(() => ({ msg: "no pasó" }))).msg, /no pasó/);
+  assert.equal((await org.ir(`/equipo/personas/${X.id}`)).status, 404);
   assert.match((await org.hacer(P, "Ajustar", { comunidad: String(c1), puntos: "201", motivo: "x" })).msg, /200/);
   assert.equal(await saldo(), 80);
   const acceso = (await admin.hacer(P, "Crear enlace de acceso", {})).t.match(/\/acceso\/[\w-]+/)[0];
@@ -180,6 +190,12 @@ try {
   assert.ok(publico.includes("Editada") && !publico.includes("1995-05-20") && !publico.includes(A.correo), "el nacimiento y el correo no son públicos");
   assert.match(await beto.html("/ranking"), /Ana Editada/);
   await ana.hacer(PE, "Guardar", { ...perfil, ranking: "on", alias: "Puma", foto: await foto("#f00") });
+  for (const u of ["/ranking", "/tarjeta?tipo=ranking"]) {
+    const h = await ana.html(u), cuerpo = h.slice(h.indexOf("<main"), h.indexOf("</main>"));
+    assert.ok(cuerpo.includes("Puma") && !cuerpo.includes("Ana Editada"), `${u} respeta el alias`);
+  }
+  const visto = await beto.html("/ranking");
+  assert.ok(visto.includes("Puma") && !visto.includes(`"${A.id}",{"className"`), "el id de quien usa alias no viaja");
   assert.ok(!hayFoto(A2.foto), "la foto reemplazada se borra");
   assert.equal((await nadie.ir(`/p/${A.slug}`)).status, 404);
   const rank = await beto.html("/ranking");

@@ -30,12 +30,12 @@ async function coincide(clave: string, guardada: string | null | undefined): Pro
 /** Falla si ya hubo `max` intentos en la ventana; si no, apunta este. */
 export async function limitar(clave: string, max: number, minutos: number) {
   const ahora = Date.now();
+  if (Math.random() < 0.05) await ejecutar("DELETE FROM intentos WHERE en < ?", ahora - DIA);
   await tx(async () => {
-    await ejecutar("DELETE FROM intentos WHERE en < ?", ahora - DIA);
     const n = (await una<{ n: number }>("SELECT count(*) n FROM intentos WHERE clave = ? AND en > ?", clave, ahora - minutos * 60_000))!.n;
     if (n >= max) throw new Aviso("Demasiados intentos. Espera unos minutos y vuelve a probar.");
     await ejecutar("INSERT INTO intentos VALUES (?, ?)", clave, ahora);
-  });
+  }, clave);
 }
 
 export function limpiarCorreo(c: string): string {
@@ -79,6 +79,7 @@ export async function crearCodigo(correoCrudo: string): Promise<{ token: string;
   const correo = limpiarCorreo(correoCrudo);
   if (!/^[\x21-\x7e]+$/.test(correo)) throw new Aviso("Revisa el correo: tiene letras que no se admiten.");
   await limitar(`codigo:${correo}`, 5, 60);
+  await limitar(`codigo-dia:${correo}`, 10, 1440);
   await limitar("codigo", 2000, 60);
   const t = token(), numero = String(randomInt(1_000_000)).padStart(6, "0");
   await ejecutar("DELETE FROM codigos WHERE vence < ?", Date.now());
@@ -97,6 +98,8 @@ export async function confirmarCodigo(t: string, numero: string) {
 }
 /** Con el correo confirmado: crea la cuenta o, si ya existía, cambia su contraseña. */
 export async function completarTramite(t: string, nombre: string, clave: string): Promise<number> {
+  // Se mira antes de cifrar, que es costoso, y otra vez dentro.
+  if (!(await verTramite(t))?.confirmado) throw new Aviso("Pasó mucho tiempo. Pide otro código.");
   const hash = await cifrar(clave);
   return tx(async () => {
     const k = await verTramite(t);
@@ -159,6 +162,7 @@ export async function crearAcceso(personaId: number): Promise<string> {
 export const verAcceso = (t: string) =>
   una<{ id: number; nombre: string }>("SELECT p.id, p.nombre FROM accesos a JOIN personas p ON p.id = a.persona_id WHERE a.hash = ? AND a.vence > ?", sha256(t), Date.now());
 export async function usarAcceso(t: string, clave: string): Promise<number> {
+  if (!await verAcceso(t)) throw new Aviso("El enlace ya se usó o venció. Pide otro al equipo.");
   const hash = await cifrar(clave);
   return tx(async () => {
     const p = await verAcceso(t);
