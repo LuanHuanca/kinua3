@@ -349,7 +349,7 @@ const SIN_EQUIPO = "p.es_admin = 0 AND NOT EXISTS (SELECT 1 FROM membresias m WH
 
 export type Puesto = { id: number; nombre: string; slug: string | null; foto: string | null; xp: number; eventos: number; puesto: number };
 /** Solo quien aceptó aparecer. Con alias no se muestra ni la foto ni el perfil. */
-export async function ranking(f: { anio: string; comunidad?: number; evento?: number }, limite = 100): Promise<Puesto[]> {
+export async function ranking(f: { anio: string; mes?: string; comunidad?: number; evento?: number }, limite = 100): Promise<Puesto[]> {
   return todas<Puesto>(
     `SELECT p.id, CASE WHEN p.alias <> '' THEN p.alias ELSE p.nombre END nombre,
        CASE WHEN p.alias = '' AND p.publico = 1 THEN p.slug END slug, CASE WHEN p.alias = '' THEN p.foto END foto,
@@ -359,7 +359,7 @@ export async function ranking(f: { anio: string; comunidad?: number; evento?: nu
      WHERE p.en_ranking = 1 AND ${SIN_EQUIPO} AND (CAST(?1 AS INTEGER) IS NOT NULL OR m.dia BETWEEN ?2 AND ?3)
        AND (CAST(?1 AS INTEGER) IS NULL OR m.evento_id = CAST(?1 AS INTEGER)) AND (CAST(?4 AS INTEGER) IS NULL OR m.comunidad_id = CAST(?4 AS INTEGER))
      GROUP BY p.id HAVING sum(m.xp) > 0 ORDER BY xp DESC, eventos DESC, p.nombre LIMIT ?5`,
-    f.evento ?? null, `${f.anio}-01-01`, `${f.anio}-12-31`, f.comunidad ?? null, limite);
+    f.evento ?? null, f.mes ? `${f.mes}-01` : `${f.anio}-01-01`, f.mes ? `${f.mes}-31` : `${f.anio}-12-31`, f.comunidad ?? null, limite);
 }
 
 export type Publicacion = {

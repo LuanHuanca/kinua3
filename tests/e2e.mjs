@@ -69,7 +69,7 @@ try {
 
   // Todas las pantallas responden
   const slug = (await uno("SELECT slug FROM personas WHERE ejemplo=1 AND publico=1")).slug;
-  for (const u of ["/", "/eventos", "/eventos?ver=pasados", "/retos", "/retos?ver=mios", "/ranking", `/ranking?evento=${hoy.id}`, "/swag", "/perfil", "/perfil/editar", "/perfil/datos", "/qr", "/privacidad", `/p/${slug}`]) await ana.html(u);
+  for (const u of ["/", "/eventos", "/eventos?ver=pasados", "/retos", "/retos?ver=mios", "/ranking", "/ranking?ver=mes", "/ranking?ver=mes&comunidad=1", `/ranking?evento=${hoy.id}`, "/swag", "/perfil", "/perfil/editar", "/perfil/datos", "/qr", "/privacidad", `/p/${slug}`]) await ana.html(u);
   for (const u of ["/equipo", "/equipo/retos", `/equipo/retos/${r.id}`, "/equipo/swag", "/equipo/badges", "/equipo/comunidades", "/equipo/reporte", "/equipo/reporte?orden=asistencia", `/equipo/personas/${A.id}`, `/equipo/eventos/${hoy.id}`, `/equipo/eventos/${hoy.id}/puerta?q=ana`, `/equipo/charlas/${ch.id}`]) await admin.html(u);
   for (const u of ["/", "/eventos", `/eventos/${hoy.id}`, `/p/${slug}`]) await nadie.html(u);
   assert.equal((await nadie.ir(`/p/${A.slug}`)).status, 404, "el perfil empieza privado");
