@@ -100,6 +100,9 @@ export function Lienzo(d: Datos) {
   // La imagen queda lista antes de tocar el botón: el iPhone solo deja compartir justo después del toque.
   useEffect(() => {
     let vigente = true;
+    // Sin esto, justo tras quitar la foto se podría compartir la imagen anterior.
+    setArchivo(undefined);
+    setAviso("");
     const lienzo = document.createElement("canvas");
     pintar(lienzo, d, formato, conFoto).then((b) => {
       if (!vigente || !b || !ref.current) return;
@@ -109,7 +112,6 @@ export function Lienzo(d: Datos) {
       setArchivo(new File([b], "kinua.png", { type: "image/png" }));
     }).catch(() => vigente && setAviso("No pudimos crear la imagen. Vuelve a cargar la página."));
     return () => { vigente = false; };
-    // eslint-disable-next-line
   }, [formato, conFoto, t.titulo, t.detalle, t.nombre, t.foto]);
 
   function descargar() {

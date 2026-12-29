@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { sortear } from "@/lib/acciones";
 import { COLORES, TEMAS } from "@/lib/tema";
 
@@ -10,11 +10,13 @@ const Papelitos = () => <div className="papelitos" aria-hidden="true">{Array.fro
 /** Lo que se proyecta. Quién gana lo decide el servidor; aquí solo se le pone emoción. */
 export function Sorteo({ evento, visto, nombres, premios }: { evento: number; visto: number; nombres: string[]; premios: string[] }) {
   const [estado, enviar] = useActionState(sortear, null), [girando, setGirando] = useState(false), [i, setI] = useState(0);
+  // El premio se conserva: si quien ganó no está, se vuelve a sortear el mismo.
+  const [premio, setPremio] = useState(""), [poniendo, alDia] = useTransition();
   const router = useRouter();
   useEffect(() => {
     if (!estado) return;
-    if (!estado.ganador) { setGirando(false); router.refresh(); return; }
-    const t = setTimeout(() => { setGirando(false); router.refresh(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : GIRO);
+    if (!estado.ganador) { setGirando(false); alDia(() => router.refresh()); return; }
+    const t = setTimeout(() => { setGirando(false); alDia(() => router.refresh()); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : GIRO);
     return () => clearTimeout(t);
   }, [estado, router]);
   useEffect(() => {
@@ -31,7 +33,7 @@ export function Sorteo({ evento, visto, nombres, premios }: { evento: number; vi
             : <><p className="rotulo">Participan</p><p className="nombre">{nombres.length ? "¿Quién será?" : "Nadie por ahora"}</p></>}
       </div>
       <input type="hidden" name="evento" value={evento} /><input type="hidden" name="visto" value={visto} />
-      <div className="linea"><label className="crece">Premio<input name="premio" list="premios" required maxLength={80} autoComplete="off" /></label><button disabled={girando || !nombres.length}>{girando ? "Girando…" : "Sortear"}</button></div>
+      <div className="linea"><label className="crece">Premio<input name="premio" value={premio} onChange={(x) => setPremio(x.target.value)} list="premios" required maxLength={80} autoComplete="off" /></label><button disabled={girando || poniendo || !nombres.length}>{girando ? "Girando…" : "Sortear"}</button></div>
       <datalist id="premios">{premios.map((p) => <option key={p} value={p} />)}</datalist>
       <div aria-live="polite">{!girando && estado?.error && <p className="aviso mal">{estado.error}</p>}</div>
     </form>

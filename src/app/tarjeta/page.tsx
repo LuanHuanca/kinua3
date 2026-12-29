@@ -17,7 +17,7 @@ export default async function PaginaTarjeta({ searchParams }: PageProps<"/tarjet
     <main className="pagina media">
       <section className="pila"><h1>Tarjeta para compartir</h1><p>Para tus historias, LinkedIn o WhatsApp. La imagen se crea en tu teléfono y nadie la ve hasta que tú la envías.</p></section>
       {t ? <Lienzo key={`${tipo}-${id}`} t={t} svg={svgDibujo(t.icono, t.color)} grupo={GRUPO.nombre} lugar={GRUPO.lugar} enlace={base + t.ruta} />
-        : <p className="caja">Todavía no apareces en el ranking de este año. Suma puntos y actívalo en <Link href="/perfil/editar">tu perfil</Link>.</p>}
+        : <p className="caja">Todavía no apareces en el ranking de este año. Suma puntos y actívalo en <Link href="/perfil/editar">tu perfil</Link>. El equipo organizador no participa.</p>}
       <section className="pila"><h2>Otras tarjetas</h2><ul className="puestos">{otras.map(([href, texto]) => <li key={href}><Link className="crece" href={href}>{texto}</Link></li>)}</ul></section>
     </main>
   );
