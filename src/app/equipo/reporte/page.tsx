@@ -21,8 +21,8 @@ export default async function Reporte({ searchParams }: PageProps<"/equipo/repor
   const max = Math.max(1, ...eventos.map((e) => e.n));
   const este = Number(horaLocal().slice(0, 4));
   return (
-    <main className="pagina ancha">
-      <section className="pila"><p><Link href="/equipo">← Equipo</Link></p><h1>Reporte {anio}</h1></section>
+    <main className="pagina">
+      <section className="pila"><h1>Reporte {anio}</h1></section>
       <Pestanas items={[este, este - 1].map((a) => [url({ anio: String(a) }), String(a)])} actual={url({})} />
       {comunidades.length > 1 && <Pestanas items={[[`/equipo/reporte?anio=${anio}&orden=${orden}`, "Todas"], ...comunidades.map((c): [string, string] => [`/equipo/reporte?anio=${anio}&comunidad=${c.id}&orden=${orden}`, c.nombre])]} actual={com ? url({}) : `/equipo/reporte?anio=${anio}&orden=${orden}`} />}
       <dl className="cifras"><div><dt>Personas</dt><dd>{vinieron.length}</dd></div><div><dt>Nuevas</dt><dd>{vinieron.filter((f) => f.nuevo).length}</dd></div><div><dt>Vuelven (2+)</dt><dd>{vinieron.filter((f) => f.eventos > 1).length}</dd></div></dl>

@@ -15,7 +15,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
   const lista = await ranking({ anio, evento: ev?.id, comunidad: com?.id }, 10000);
   const mio = lista.find((x) => x.id === p.id);
   return (
-    <main className="pagina">
+    <main className="pagina media">
       <h1>Ranking</h1>
       <Pestanas items={[["/muro", "Retos cumplidos"], ["/ranking", "Ranking"]]} actual="/ranking" />
       {ev ? <p>{ev.titulo}. <Link href="/ranking">Ver el año</Link></p> :

@@ -136,7 +136,7 @@ export async function entrarConGoogle(g: DeGoogle): Promise<number> {
 }
 /** Lo que falta para el badge de perfil completo. */
 export const faltaEnPerfil = (p: Persona) =>
-  ([["foto", p.foto], ["a qué te dedicas", p.ocupacion], ["ciudad", p.ciudad], ["fecha de nacimiento", p.nacimiento]] as const).filter(([, v]) => !v).map(([k]) => k);
+  ([["foto", p.foto], ["a qué te dedicas", p.ocupacion], ["departamento", p.ciudad], ["fecha de nacimiento", p.nacimiento]] as const).filter(([, v]) => !v).map(([k]) => k);
 
 export const DIAS_SESION = 60;
 export async function abrirSesion(personaId: number): Promise<string> {

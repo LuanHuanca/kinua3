@@ -10,7 +10,7 @@ export default async function PaginaMuro({ searchParams }: PageProps<"/muro">) {
   const antes = idDe((await searchParams).antes) || undefined;
   const lista = await muro(p.id, { antes });
   return (
-    <main className="pagina ancha">
+    <main className="pagina">
       <h1>Muro</h1>
       <Pestanas items={[["/muro", "Retos cumplidos"], ["/ranking", "Ranking"]]} actual="/muro" />
       {lista.length ? <Muro lista={lista} /> : <Vacio>Aquí aparecerán los retos cumplidos. ¡Puedes ser la primera persona!</Vacio>}

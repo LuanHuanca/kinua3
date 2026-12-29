@@ -5,9 +5,9 @@ export const metadata = { title: "Elegir contraseña", referrer: "no-referrer" a
 export default async function Acceso({ params }: PageProps<"/acceso/[token]">) {
   const { token } = await params;
   const p = await verAcceso(token);
-  if (!p) return <main className="pagina"><h1>Este enlace ya no sirve</h1><p>Se usa una sola vez y vence a las 48 horas. Pide otro a un administrador.</p></main>;
+  if (!p) return <main className="pagina angosta"><h1>Este enlace ya no sirve</h1><p>Se usa una sola vez y vence a las 48 horas. Pide otro a un administrador.</p></main>;
   return (
-    <main className="pagina">
+    <main className="pagina angosta">
       <h1>Hola, {p.nombre.split(" ")[0]}</h1>
       <p>Elige tu contraseña para entrar.</p>
       <Formulario accion={elegirClave} boton="Guardar y entrar">

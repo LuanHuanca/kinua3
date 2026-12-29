@@ -19,7 +19,7 @@ export default async function PersonaEquipo({ params }: PageProps<"/equipo/perso
   if (!x || (!p.es_admin && !eventos.length && !mov.length)) notFound();
   const badges = await todas<{ id: number; nombre: string }>(`SELECT id, nombre FROM badges b WHERE comunidad_id IN (${ids}) AND ${VIGENTE} AND NOT EXISTS (SELECT 1 FROM badges_persona WHERE badge_id = b.id AND persona_id = ?)`, hoy(), id);
   return (
-    <main className="pagina">
+    <main className="pagina media">
       <p><Link href="/equipo/reporte">← Reporte</Link></p>
       <section className="fila"><Avatar nombre={x.nombre} foto={x.foto} lado={72} /><div className="crece"><h1>{x.nombre}</h1><p className="tenue">{x.correo}{x.ocupacion && ` · ${x.ocupacion}`}</p></div></section>
       <section className="pila"><h2>Eventos ({eventos.length})</h2><ul className="puestos">{eventos.map((e) => <li key={e.id}><p className="crece"><Link href={`/equipo/eventos/${e.id}`}>{e.titulo}</Link><br /><span className="tenue">{fechaLarga(e.inicio)} · {e.papel} · {e.charlas} charlas</span></p></li>)}</ul></section>

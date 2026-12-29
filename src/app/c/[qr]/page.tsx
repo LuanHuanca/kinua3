@@ -21,7 +21,7 @@ export default async function Ficha({ params }: PageProps<"/c/[qr]">) {
     arts: await todas<{ id: number; nombre: string; costo: number; existencias: number }>("SELECT * FROM articulos WHERE comunidad_id = ? AND borrado_en IS NULL AND existencias > 0 ORDER BY costo", c.id),
   })));
   return (
-    <main className="pagina">
+    <main className="pagina media">
       <section className="fila"><Avatar nombre={x.nombre} foto={x.foto} lado={84} /><div className="crece"><h1>{x.nombre}</h1>{x.ocupacion && <p className="tenue">{x.ocupacion}</p>}</div></section>
       <section className="pila"><h2>Check-in</h2>{!eventos.length && <Vacio>No hay ningún evento abierto ahora.</Vacio>}
         {eventos.map((e) => <div className="caja" key={e.id}><h3>{e.titulo}</h3>{dentro.has(e.id) ? <p className="aviso">Ya está adentro.</p> : <Formulario accion={checkin} boton="Hacer check-in"><input type="hidden" name="persona" value={x.id} /><input type="hidden" name="evento" value={e.id} /></Formulario>}</div>)}</section>

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Formulario } from "@/componentes/formulario";
 import { Vacio } from "@/componentes/piezas";
 import { decidir, ocultar } from "@/lib/acciones";
@@ -16,8 +15,8 @@ export default async function Revision() {
   const visibles = await todas<{ id: number; persona: string; reto: string }>(`SELECT x.id, p.nombre persona, r.titulo reto FROM envios x JOIN personas p ON p.id = x.persona_id JOIN retos r ON r.id = x.reto_id
     WHERE x.estado = 'aprobado' AND x.compartir = 1 AND r.comunidad_id IN (${ids}) ORDER BY x.id DESC LIMIT 30`);
   return (
-    <main className="pagina">
-      <section className="pila"><p><Link href="/equipo">← Equipo</Link></p><h1>Revisión</h1></section>
+    <main className="pagina media">
+      <section className="pila"><h1>Revisión</h1></section>
       {!pend.length && <Vacio>Todo al día.</Vacio>}
       {pend.map((x) => <article className="caja" key={x.id}><p className="rotulo">{x.reto} · +{x.puntos}</p><h3>{x.persona}</h3>
         {!!x.repetida && <p className="aviso mal">Esta misma foto ya se envió antes.</p>}

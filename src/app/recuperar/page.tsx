@@ -5,7 +5,7 @@ export const metadata = { title: "Recuperar contraseña" };
 export default async function Recuperar({ searchParams }: PageProps<"/recuperar">) {
   const volver = rutaInterna((await searchParams).volver);
   return (
-    <main className="pagina">
+    <main className="pagina angosta">
       <h1>Recupera tu cuenta</h1>
       <p>Te enviamos un código a tu correo y eliges una contraseña nueva.</p>
       <PedirCodigo volver={volver} />

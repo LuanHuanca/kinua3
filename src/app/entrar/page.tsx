@@ -9,7 +9,7 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
   const { volver: v, google } = await searchParams, volver = rutaInterna(v);
   if (await yo()) redirect(volver);
   return (
-    <main className="pagina">
+    <main className="pagina angosta">
       <h1>Entrar</h1>
       {google && <p className="aviso mal">{google === "existe" ? "Ese correo ya tiene cuenta. Entra con tu contraseña." : "No se pudo entrar con Google. Vuelve a probar."}</p>}
       <section className="pila"><ConGoogle volver={volver} />

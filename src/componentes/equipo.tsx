@@ -2,7 +2,9 @@ import { Formulario } from "./formulario";
 import { borrar, guardarEvento, guardarReto, type Tipo } from "@/lib/acciones";
 import type { Comunidad } from "@/lib/cuentas";
 import type { Evento, Reto } from "@/lib/juego";
-import { Glifo } from "./piezas";
+import { Dibujo } from "./piezas";
+import { NOMBRES_DIBUJO } from "@/lib/dibujos";
+import { DEPARTAMENTOS } from "@/lib/grupo";
 import { COLORES, estiloTema, GLIFOS, type NombreGlifo } from "@/lib/tema";
 import { horaLocal, sumarMin } from "@/lib/util";
 
@@ -16,7 +18,10 @@ export const Borrar = ({ tipo, id, children }: { tipo: Tipo; id: number; childre
 export const ElegirColor = ({ valor }: { valor?: string }) =>
   <fieldset><legend>Color</legend><div className="muestras">{COLORES.map((c) => <label key={c} title={c}><input type="radio" name="color" value={c} aria-label={c} defaultChecked={c === (valor ?? "naranja")} /><span className="glifo" style={estiloTema(c)} /></label>)}</div></fieldset>;
 export const ElegirGlifo = () =>
-  <fieldset><legend>Glifo</legend><div className="muestras">{(Object.keys(GLIFOS) as NombreGlifo[]).map((g, i) => <label key={g}><input type="radio" name="icono" value={g} aria-label={`Glifo ${i + 1}`} defaultChecked={!i} /><Glifo g={g} c={COLORES[i % 5]!} /></label>)}</div></fieldset>;
+  <fieldset><legend>Dibujo</legend><div className="muestras">{[...Object.entries(NOMBRES_DIBUJO), ...(Object.keys(GLIFOS) as NombreGlifo[]).map((g, i) => [g, `Glifo ${i + 1}`] as const)].map(([g, nombre], i) => <label key={g} title={nombre}><input type="radio" name="icono" value={g} aria-label={nombre} defaultChecked={!i} /><Dibujo g={g} c={COLORES[i % 5]!} /></label>)}</div></fieldset>;
+/** Los departamentos de Bolivia. Si ya había otro texto guardado, se respeta. */
+export const ElegirDepartamento = ({ valor = "", obligatorio = false }: { valor?: string; obligatorio?: boolean }) =>
+  <label>Departamento<select name="ciudad" defaultValue={valor} required={obligatorio}><option value="">Elige…</option>{valor && !(DEPARTAMENTOS as readonly string[]).includes(valor) && <option>{valor}</option>}{DEPARTAMENTOS.map((d) => <option key={d}>{d}</option>)}</select></label>;
 
 export function FormEvento({ e, comunidades = [] }: { e?: Evento; comunidades?: Comunidad[] }) {
   return (

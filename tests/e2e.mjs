@@ -80,6 +80,14 @@ try {
   assert.equal((await uno("SELECT count(*) n FROM personas")).n, 3);
   assert.equal((await uno("SELECT count(*) n FROM badges_persona")).n, 0);
   await admin.html("/equipo"); await ana.html("/perfil");
+  // Los eventos reales siguen, y los ejemplos se pueden volver a cargar desde el panel
+  assert.equal((await uno("SELECT count(*) n FROM eventos WHERE enlace LIKE '%meetup.com%'")).n, 10);
+  assert.match(await nadie.html("/eventos?ver=pasados"), /Café con marraqueta/);
+  assert.equal((await admin.hacer("/equipo/comunidades", "Cargar datos de ejemplo", {})).r.status, 200);
+  assert.ok((await uno("SELECT count(*) n FROM envios WHERE estado='aprobado' AND foto IS NOT NULL")).n >= 8);
+  assert.ok(!(await admin.html("/equipo/comunidades")).includes(">Cargar datos de ejemplo<"));
+  await admin.hacer("/equipo/comunidades", "Borrar ejemplos", { confirmar: "BORRAR" });
+  assert.equal((await uno("SELECT count(*) n FROM personas")).n, 3);
   await ana.hacer("/perfil/editar", "Borrar para siempre", { confirmar: "BORRAR" });
   assert.equal((await uno("SELECT count(*) n FROM personas WHERE id=?", A.id)).n, 0);
   assert.ok(!hayFoto(envio.foto), "la foto se borra con la cuenta");

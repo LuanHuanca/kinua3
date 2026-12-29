@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Formulario } from "@/componentes/formulario";
 import { Vacio } from "@/componentes/piezas";
 import { restaurar, type Tipo } from "@/lib/acciones";
@@ -19,8 +18,8 @@ export default async function Papelera() {
     ...(p.es_admin ? ["SELECT 'comunidad', id, nombre, borrado_en FROM comunidades WHERE borrado_en IS NOT NULL"] : []),
   ].join(" UNION ALL ") + " ORDER BY borrado_en DESC");
   return (
-    <main className="pagina">
-      <section className="pila"><p><Link href="/equipo">← Equipo</Link></p><h1>Papelera</h1><p>Lo borrado deja de verse, pero nadie pierde sus puntos ni sus badges. Para ver lo que había en una comunidad borrada, restáurala primero.</p></section>
+    <main className="pagina media">
+      <section className="pila"><h1>Papelera</h1><p>Lo borrado deja de verse, pero nadie pierde sus puntos ni sus badges. Para ver lo que había en una comunidad borrada, restáurala primero.</p></section>
       {cosas.length ? <ul className="puestos">{cosas.map((x) => <li key={`${x.tipo}-${x.id}`} style={{ flexWrap: "wrap" }}><p className="crece"><b>{x.nombre}</b><br /><span className="tenue">{NOMBRES[x.tipo]} · {fechaLarga(x.borrado_en.slice(0, 16))}</span></p>
         <Formulario accion={restaurar} boton="Restaurar" tono="segundo" className="linea"><input type="hidden" name="tipo" value={x.tipo} /><input type="hidden" name="id" value={x.id} /></Formulario></li>)}</ul> : <Vacio>No hay nada borrado.</Vacio>}
     </main>

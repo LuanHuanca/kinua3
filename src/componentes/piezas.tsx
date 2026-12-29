@@ -2,8 +2,9 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import type { Badge as TBadge, Evento, Reto } from "@/lib/juego";
 import { estadoReto } from "@/lib/juego";
+import { DIBUJOS, pintar, type NombreDibujo } from "@/lib/dibujos";
 import { COLORES, estiloTema, GLIFOS, tema, type Color, type NombreGlifo } from "@/lib/tema";
-import { fechaLarga, hora } from "@/lib/util";
+import { fechaLarga, hora, mesCorto } from "@/lib/util";
 
 export function Avatar({ nombre, foto, lado = 44 }: { nombre: string; foto?: string | null; lado?: number }) {
   if (foto) return <img className="avatar" src={`/fotos/${foto}`} alt="" width={lado} height={lado} style={{ width: lado, height: lado }} />;
@@ -18,17 +19,24 @@ export const Glifo = ({ g, c }: { g: string; c: string }) =>
 export const Escalera = () =>
   <div className="escalera" aria-hidden="true">{([["c3", "verde", 6, 1], ["c2", "azul", 5, 2], ["a2", "rosa", 6, 3], ["a1", "rosa", 3, 4], ["b1", "morado", 5, 4], ["b2", "verde", 6, 5], ["a3", "azul", 4, 5], ["c1", "naranja", 5, 6]] as const).map(([g, c, x, y]) => <div key={g} style={{ gridArea: `${y} / ${x}` }}><Glifo g={g} c={c} /></div>)}</div>;
 
-/** Un bloque grande con su glifo y dos pequeños en escalera. */
-export function DibujoBadge({ icono, color, ganado = true }: { icono: string; color: string; ganado?: boolean }) {
-  const n = COLORES.indexOf(color as Color), d = GLIFOS[icono as NombreGlifo] ?? GLIFOS.c1;
+const trazo = (icono: string, n: string, f: string, b: string) =>
+  Object.hasOwn(DIBUJOS, icono) ? pintar(icono as NombreDibujo, n, f, b) : `<path fill="${n}" d="${GLIFOS[icono as NombreGlifo] ?? GLIFOS.c1}"/>`;
+export const Dibujo = ({ g, c }: { g: string; c: string }) =>
+  <span className="glifo" style={estiloTema(c)} aria-hidden="true"><svg viewBox="0 0 48 48" dangerouslySetInnerHTML={{ __html: trazo(g, "#000", tema(c), "#fff") }} /></span>;
+
+/** Un bloque grande con su dibujo y dos pequeños en escalera. Los trazos son fijos: nada viene de la persona. */
+export function DibujoBadge({ icono, color, ganado = true, titulo }: { icono: string; color: string; ganado?: boolean; titulo?: string }) {
+  const n = COLORES.indexOf(color as Color), otro = (i: number) => (ganado ? tema(COLORES[(n + i) % 5]!) : "var(--s2)");
   return (
-    <svg viewBox="0 0 96 96" aria-hidden="true">
-      {ganado ? <><rect y="24" width="72" height="72" fill={tema(color)} /><rect x="72" width="24" height="24" fill={tema(COLORES[(n + 2) % 5]!)} /><rect x="72" y="48" width="24" height="24" fill={tema(COLORES[(n + 3) % 5]!)} /></>
-        : <path d="M.5 24.500h71v71H.5zM72.500.5h23v23h-23zM72.500 48.500h23v23h-23z" fill="none" stroke="#4d4d4d" />}
-      <path transform="translate(0 24) scale(1.500)" d={d} fill={ganado ? "#000" : "#4d4d4d"} />
+    <svg className="dibujo" viewBox="0 0 96 96" role={titulo ? "img" : undefined} aria-label={titulo} aria-hidden={titulo ? undefined : true}>
+      <rect y="24" width="72" height="72" rx="8" fill={ganado ? tema(color) : "var(--s2)"} /><rect x="74" y="2" width="20" height="20" rx="3" fill={otro(2)} /><rect x="74" y="50" width="20" height="20" rx="3" fill={otro(3)} />
+      <g transform="translate(3 27) scale(1.375)" dangerouslySetInnerHTML={{ __html: trazo(icono, ganado ? "#000" : "var(--apagado)", ganado ? tema(color) : "var(--s2)", ganado ? "#fff" : "var(--s2)") }} />
     </svg>
   );
 }
+/** La portada: La Paz en bloques de color. */
+export const Mosaico = () =>
+  <div className="mosaico" aria-hidden="true">{(["teleferico", "c3", "saltena", "a2", "illimani", "bus", "chakana", "b2", "llama", "zampona", "c2", "sombrero", "d3", "marraqueta", "charango", "a1"] as const).map((g, i) => <Dibujo key={g} g={g} c={COLORES[(i * 2 + (i >> 2)) % 5]!} />)}</div>;
 export function Badge({ b }: { b: TBadge }) {
   return (
     <li className="badge">
@@ -46,11 +54,12 @@ export async function Qr({ texto }: { texto: string }) {
 
 export function TarjetaEvento({ e, href, extra }: { e: Evento; href?: string; extra?: string }) {
   return (
-    <Link className="caja" href={href ?? `/eventos/${e.id}`} style={estiloTema(e.color)}>
-      <p className="rotulo">{fechaLarga(e.inicio)} · {hora(e.inicio)}</p>
-      <h3>{e.titulo}</h3>
-      <p className="tenue">{e.comunidad}{e.lugar && ` · ${e.lugar}`}</p>
-      {(extra || !e.publicado) && <p><span className="chapa si">{e.publicado ? extra : "Borrador"}</span></p>}
+    <Link className="caja cita" href={href ?? `/eventos/${e.id}`} style={estiloTema(e.color)}>
+      <p className="dia" aria-hidden="true"><b>{Number(e.inicio.slice(8, 10))}</b>{mesCorto(e.inicio)}</p>
+      <div className="crece"><h3>{e.titulo}</h3>
+        <p className="tenue">{fechaLarga(e.inicio)} · {hora(e.inicio)}</p>
+        <p className="tenue">{e.comunidad}{e.lugar && ` · ${e.lugar.split(",")[0]}`}</p>
+        {(extra || !e.publicado) && <p><span className="chapa si">{e.publicado ? extra : "Borrador"}</span></p>}</div>
     </Link>
   );
 }

@@ -21,7 +21,7 @@ export default async function Puerta({ params, searchParams }: PageProps<"/equip
     .filter((x) => normalizar(x.nombre).includes(n) || x.qr === q.toUpperCase() || x.correo === n).slice(0, 15);
   const dentro = (await una<{ n: number }>("SELECT count(*) n FROM participaciones WHERE evento_id = ?", e.id))!.n;
   return (
-    <main className="pagina">
+    <main className="pagina media">
       <section className="pila"><p>{organiza ? <Link href={`/equipo/eventos/${e.id}`}>← Volver al evento</Link> : <Link href="/equipo">← Equipo</Link>}</p><h1>Puerta</h1><p>{e.titulo}</p><p><span className="chapa si">{dentro} adentro</span></p>
         {!abierto && <p className="aviso mal">El check-in abre 3 horas antes y cierra 2 horas después.{organiza && " Como organizador, puedes registrar a mano si el evento ya empezó."}</p>}</section>
       <section className="caja"><h2>Escanear</h2><p>Abre la cámara de tu teléfono y apunta al QR de la persona. Se abre su ficha con el botón de check-in.</p></section>

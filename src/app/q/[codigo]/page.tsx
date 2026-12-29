@@ -12,7 +12,7 @@ export default async function Charla({ params }: PageProps<"/q/[codigo]">) {
   const ch = await charlaPorQr(codigo);
   if (!ch?.publicado) notFound();
   return (
-    <main className="pagina">
+    <main className="pagina media">
       <section className="pila"><p className="rotulo">{ch.evento} · {hora(ch.inicio)}</p><h1>{ch.titulo}</h1>{ch.ponente && <p>{ch.ponente}</p>}</section>
       <Formulario accion={marcarCharla} boton="Estoy en esta charla"><input type="hidden" name="codigo" value={ch.qr} /></Formulario>
       <p><Link href={`/eventos/${ch.evento_id}`}>Ver el evento y evaluar charlas</Link></p>

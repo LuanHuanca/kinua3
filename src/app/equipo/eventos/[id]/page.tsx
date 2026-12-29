@@ -21,8 +21,8 @@ export default async function EventoEquipo({ params }: PageProps<"/equipo/evento
     <label>Título<input name="titulo" required maxLength={150} defaultValue={ch?.titulo} /></label><label>Ponente<input name="ponente" maxLength={120} defaultValue={ch?.ponente} /></label>
     <div className="dos"><label>Empieza<input type="time" name="inicio" required defaultValue={ch && hora(ch.inicio)} /></label><label>Termina<input type="time" name="fin" required defaultValue={ch && hora(ch.fin)} /></label></div></>;
   return (
-    <main className="pagina">
-      <section className="pila"><p><Link href="/equipo">← Equipo</Link></p><h1>{e.titulo}</h1><p className="tenue">{e.comunidad} · {e.borrado ? "En la papelera" : e.publicado ? "Publicado" : "Borrador"}</p>
+    <main className="pagina media">
+      <section className="pila"><h1>{e.titulo}</h1><p className="tenue">{e.comunidad} · {e.borrado ? "En la papelera" : e.publicado ? "Publicado" : "Borrador"}</p>
         {!!e.borrado && <p className="aviso mal">Está borrado: solo lo ve quien asistió. Para cambiar algo, restáuralo desde la <Link href="/equipo/papelera">papelera</Link>.</p>}
         <div className="fila"><Link className="boton" href={`/equipo/eventos/${e.id}/puerta`}>Abrir la puerta</Link>{!!e.publicado && <Link className="boton segundo" href={`/eventos/${e.id}`}>Ver como asistente</Link>}</div></section>
       <details className="caja"><summary>Editar datos</summary><FormEvento e={e} /></details>

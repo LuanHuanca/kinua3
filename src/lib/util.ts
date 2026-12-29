@@ -34,6 +34,7 @@ export const normalizar = (t: string) =>
 export function fechaLarga(local: string): string {
   return new Date(local + "Z").toLocaleDateString("es-BO", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
+export const mesCorto = (local: string) => new Date(local + "Z").toLocaleDateString("es-BO", { timeZone: "UTC", month: "short" }).replace(".", "");
 export const hora = (local: string) => local.slice(11, 16);
 
 /** Una celda de CSV. Las que empiezan como fórmula se neutralizan para Excel. */

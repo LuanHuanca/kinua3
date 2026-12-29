@@ -7,12 +7,13 @@ import { todas, una } from "@/lib/db";
 import { evento, retosVisibles, type Charla } from "@/lib/juego";
 import { yo } from "@/lib/sesion";
 import { estiloTema } from "@/lib/tema";
-import { fechaLarga, hora, idDe } from "@/lib/util";
+import { fechaLarga, hora, horaLocal, idDe } from "@/lib/util";
 
 export default async function PaginaEvento({ params }: PageProps<"/eventos/[id]">) {
   const e = await evento(idDe((await params).id));
   if (!e?.publicado) notFound();
   const p = await yo();
+  const pasado = e.fin < horaLocal(e.zona);
   const yoId = p?.id ?? 0;
   const presente = await una<{ papel: string }>("SELECT papel FROM participaciones WHERE persona_id = ? AND evento_id = ?", yoId, e.id);
   if (e.borrado && !presente) notFound();
@@ -31,13 +32,13 @@ export default async function PaginaEvento({ params }: PageProps<"/eventos/[id]"
         {e.descripcion && <p className="pre">{e.descripcion}</p>}
         <div className="fila">
           {presente && <span className="chapa bien">Asististe{presente.papel !== "asistente" && ` como ${presente.papel}`}</span>}
-          {e.enlace && <a className="boton" href={e.enlace} target="_blank" rel="noreferrer">Inscribirme</a>}
+          {e.enlace && <a className="boton" href={e.enlace} target="_blank" rel="noreferrer">{pasado ? "Ver la publicación" : "Inscribirme"}</a>}
           {p && <Link className="boton segundo" href={`/ranking?evento=${e.id}`}>Ranking del evento</Link>}
         </div>
       </section>
-      <section className="pila"><h2>Charlas</h2>
+      {(charlas.length > 0 || !pasado) && <section className="pila"><h2>Charlas</h2>
         {!charlas.length && <Vacio>La agenda se publicará pronto.</Vacio>}
-        {charlas.map((ch) => (
+        <div className="dos">{charlas.map((ch) => (
           <article className="caja" key={ch.id}>
             <p className="rotulo">{hora(ch.inicio)} – {hora(ch.fin)}</p><h3>{ch.titulo}</h3>{ch.ponente && <p className="tenue">{ch.ponente}</p>}
             {ch.fui ? (
@@ -49,8 +50,8 @@ export default async function PaginaEvento({ params }: PageProps<"/eventos/[id]"
                 </Formulario></details>
             ) : null}
           </article>
-        ))}
-      </section>
+        ))}</div>
+      </section>}
       {p && retos.length > 0 && <section className="pila"><h2>Retos</h2><div className="dos">{retos.map((r) => <TarjetaReto key={r.id} r={r} estado={estados.get(r.id)} />)}</div></section>}
     </main>
   );

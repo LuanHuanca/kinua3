@@ -27,6 +27,7 @@ try {
   const C = "/equipo/comunidades";
   for (const nombre of ["Crud Uno", "Crud Dos"]) assert.match((await admin.hacer(C, "Crear", { nombre, tipo: "student_group", ciudad: "Oruro" })).msg, /creada/);
   assert.match((await admin.hacer(C, "Crear", { nombre: "Crud Uno", tipo: "user_group", ciudad: "Oruro" })).msg, /Ya existe/);
+  assert.match((await admin.hacer(C, "Crear", { nombre: "Lejos", tipo: "user_group", ciudad: "Lima" })).msg, /departamento/);
   const c1 = (await uno("SELECT id FROM comunidades WHERE nombre='Crud Uno'")).id, c2 = (await uno("SELECT id FROM comunidades WHERE nombre='Crud Dos'")).id;
   const rol = (correo, r, comunidad = c1) => admin.hacer(C, "Guardar rol", { comunidad: String(comunidad), correo, rol: r });
   assert.match((await rol("nadie@crud.test", "voluntario")).msg, /no tiene cuenta/);
@@ -161,6 +162,7 @@ try {
   // Perfil propio
   const PE = "/perfil/editar", perfil = { nombre: "Ana Editada", ocupacion: "Cloud", github: "https://github.com/ejemplo", alias: "", ciudad: "Oruro", nacimiento: "1995-05-20", foto: new File([], "") };
   assert.match((await ana.hacer(PE, "Guardar", { ...perfil, ciudad: "", nacimiento: "2999-01-01" })).msg, /nacimiento/);
+  assert.match((await ana.hacer(PE, "Guardar", { ...perfil, ciudad: "Lima" })).msg, /departamento/);
   assert.match(await ana.html("/"), /Completa tu perfil/);
   assert.match((await ana.hacer(PE, "Guardar", { ...perfil, ciudad: "Oruro", nacimiento: "1995-05-20", foto: await foto("#fff") })).msg, /Perfil completo/);
   assert.ok(!(await ana.html("/")).includes("Completa tu perfil"));
@@ -185,7 +187,7 @@ try {
   await beto.hacer(`/retos/${re}`, "Enviar a revisión", { enlace: "https://example.com/beto", compartir: "no" });
   const eB = await envio(re, Be);
   const forms = [
-    [admin, C, "Crear", { nombre: "Intrusa", tipo: "user_group", ciudad: "X" }, "", [org]],
+    [admin, C, "Crear", { nombre: "Intrusa", tipo: "user_group", ciudad: "Oruro" }, "", [org]],
     [admin, C, "Guardar rol", { comunidad: String(c1), correo: Be.correo, rol: "organizador" }],
     [admin, P, "Crear enlace de acceso", {}, "", [org]],
     [org, "/equipo", "Crear evento", { ...datosEv, titulo: "Intruso" }],
@@ -250,7 +252,7 @@ try {
   await borrar(admin, C, "comunidad", c1);
   assert.equal((await org.ir("/equipo")).status, 307, "sin comunidad no hay panel");
   assert.equal((await nadie.ir(`/eventos/${ev}`)).status, 404);
-  assert.match((await admin.hacer(C, "Crear", { nombre: "Crud Uno", tipo: "user_group", ciudad: "X" })).msg, /papelera/);
+  assert.match((await admin.hacer(C, "Crear", { nombre: "Crud Uno", tipo: "user_group", ciudad: "Oruro" })).msg, /papelera/);
   assert.equal(await saldo(), antesDe, "nadie pierde puntos");
   await restaurar(admin, "comunidad", c1);
   assert.match(await nadie.html(`/eventos/${ev}`), /Evento Crud 2/);

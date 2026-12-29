@@ -11,7 +11,7 @@ export default async function Codigo({ searchParams }: PageProps<"/codigo">) {
   const k = await verTramite(await tramite());
   if (!k) redirect(otra);
   if (!k.confirmado) return (
-    <main className="pagina">
+    <main className="pagina angosta">
       <h1>Revisa tu correo</h1>
       <p>Enviamos un código de 6 números a <b>{k.correo}</b>. Vale 15 minutos.</p>
       <Formulario key="codigo" accion={confirmarCodigo} boton="Confirmar">
@@ -21,7 +21,7 @@ export default async function Codigo({ searchParams }: PageProps<"/codigo">) {
     </main>
   );
   return (
-    <main className="pagina">
+    <main className="pagina angosta">
       <h1>{k.nombre ? `Hola, ${k.nombre.split(" ")[0]}` : "Ya casi está"}</h1>
       <p>{k.nombre ? "Elige una contraseña nueva. Se cerrará tu sesión en otros dispositivos." : "Correo confirmado. Dinos cómo te llamas y elige una contraseña."}</p>
       <Formulario key="cuenta" accion={completarCuenta} boton={k.nombre ? "Guardar y entrar" : "Crear cuenta"}>

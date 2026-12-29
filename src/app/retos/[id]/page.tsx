@@ -19,7 +19,7 @@ export default async function PaginaReto({ params }: PageProps<"/retos/[id]">) {
   const libre = r.tipo === "foto" || r.tipo === "enlace";
   const otros = await muro(p.id, { reto: r.id });
   return (
-    <main className="pagina">
+    <main className="pagina media">
       <section className="pila">
         <p className="rotulo">{r.momento === "fuera" ? "Desde casa" : r.evento} · {r.comunidad}</p>
         <h1>{r.titulo}</h1>
