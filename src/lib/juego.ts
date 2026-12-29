@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { ejecutar, insertar, lista, todas, tx, una } from "./db.ts";
 import { anotar, limitar } from "./cuentas.ts";
 import { Aviso, ahoraISO, horaLocal, normalizar, sumarMin } from "./util.ts";
@@ -360,6 +361,28 @@ export async function ranking(f: { anio: string; mes?: string; comunidad?: numbe
        AND (CAST(?1 AS INTEGER) IS NULL OR m.evento_id = CAST(?1 AS INTEGER)) AND (CAST(?4 AS INTEGER) IS NULL OR m.comunidad_id = CAST(?4 AS INTEGER))
      GROUP BY p.id HAVING sum(m.xp) > 0 ORDER BY xp DESC, eventos DESC, p.nombre LIMIT ?5`,
     f.evento ?? null, f.mes ? `${f.mes}-01` : `${f.anio}-01-01`, f.mes ? `${f.mes}-31` : `${f.anio}-12-31`, f.comunidad ?? null, limite);
+}
+
+/* ── Sorteos ── */
+
+/** Quien hizo check-in, sin el equipo organizador ni quien ya salió en este evento. */
+export const participantesSorteo = (eventoId: number) => todas<{ id: number; nombre: string }>(
+  `SELECT p.id, p.nombre FROM participaciones x JOIN personas p ON p.id = x.persona_id
+   WHERE x.evento_id = ?1 AND ${SIN_EQUIPO} AND NOT EXISTS (SELECT 1 FROM sorteos s WHERE s.evento_id = ?1 AND s.persona_id = p.id) ORDER BY p.id`, eventoId);
+export const sorteosDe = (eventoId: number) => todas<{ id: number; nombre: string; premio: string; ausente: number }>(
+  "SELECT s.id, p.nombre, s.premio, s.ausente FROM sorteos s JOIN personas p ON p.id = s.persona_id WHERE s.evento_id = ? ORDER BY s.id DESC", eventoId);
+
+/** `visto`: cuántos sorteos mostraba la pantalla. Si ya hubo otro, no se sortea dos veces por un doble toque. */
+export async function sortear(eventoId: number, premio: string, visto: number, por: number): Promise<{ nombre: string; premio: string }> {
+  return tx(async () => {
+    if ((await sorteosDe(eventoId)).length !== visto) throw new Aviso("Ya se hizo otro sorteo. Mira los resultados y vuelve a intentar.");
+    const gente = await participantesSorteo(eventoId);
+    if (!gente.length) throw new Aviso("No queda nadie para sortear.");
+    const g = gente[randomInt(gente.length)]!;
+    await ejecutar("INSERT INTO sorteos (evento_id,persona_id,premio,hecho_por,en) VALUES (?,?,?,?,?)", eventoId, g.id, premio, por, ahoraISO());
+    await anotar(por, "sorteo", `evento ${eventoId}, persona ${g.id}: ${premio}`);
+    return { nombre: g.nombre, premio };
+  });
 }
 
 export type Publicacion = {

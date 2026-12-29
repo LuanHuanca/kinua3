@@ -29,7 +29,7 @@ export async function Pasaporte({ p, propio, children }: { p: Persona; propio: b
       {enlaces.length > 0 && <div className="fila">{enlaces.map(([k, v]) => <a key={k} className="boton segundo" href={v} target="_blank" rel="noreferrer nofollow">{REDES[k]}</a>)}</div>}
       {children}
       </aside><div className="pila centro">
-      <section className="pila"><h2>Badges</h2>{ganados.length ? <ul className="badges">{ganados.map((b) => <Badge key={b.id} b={b} />)}</ul> : <p className="tenue">El primero llega con el primer check-in.</p>}
+      <section className="pila"><h2>Badges</h2>{ganados.length ? <ul className="badges">{ganados.map((b) => <Badge key={b.id} b={b} compartir={propio} />)}</ul> : <p className="tenue">El primero llega con el primer check-in.</p>}
         {propio && faltan.length > 0 && <details open={!ganados.length}><summary>Por conseguir ({faltan.length})</summary><ul className="badges">{faltan.map((b) => <Badge key={b.id} b={b} />)}</ul></details>}</section>
       {eventos.length > 0 && <section className="pila"><h2>Sellos</h2><div className="sellos">{eventos.map((e) => <Link key={e.id} className="sello" href={`/eventos/${e.id}`} style={estiloTema(e.color)}><Glifo g={GLIFO_SELLO[e.id % 12]!} c={e.color} /><b>{e.titulo.length > 34 ? `${e.titulo.slice(0, 32)}…` : e.titulo}</b>{e.dia.split("-").reverse().join(".")}</Link>)}</div></section>}
     </div></div>

@@ -27,7 +27,7 @@ export function Menu({ abajo = false }: { abajo?: boolean }) {
 const PANEL = [["/equipo", "Eventos"], ["/equipo/retos", "Retos"], ["/equipo/revision", "Revisión"], ["/equipo/badges", "Badges"], ["/equipo/swag", "Swag"], ["/equipo/reporte", "Reporte"], ["/equipo/comunidades", "Comunidades"], ["/equipo/papelera", "Papelera"]] as const;
 export function MenuEquipo() {
   const ruta = usePathname();
-  if (ruta.startsWith("/equipo/charlas") || ruta.endsWith("/puerta")) return null; // Se proyecta o se usa en la puerta.
+  if (ruta.startsWith("/equipo/charlas") || /\/(puerta|sorteo)$/.test(ruta)) return null; // Se proyecta o se usa en la puerta.
   const activo = (h: string) => (h === "/equipo" ? ruta === h || ruta.startsWith("/equipo/eventos") : ruta.startsWith(h) || (h === "/equipo/reporte" && ruta.startsWith("/equipo/personas")));
   return <div className="panel"><nav className="pestanas" aria-label="Panel del equipo">{PANEL.map(([h, t]) => <Link key={h} href={h} aria-current={activo(h) ? "page" : undefined}>{t}</Link>)}</nav></div>;
 }

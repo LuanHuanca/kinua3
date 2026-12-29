@@ -24,7 +24,7 @@ export default async function EventoEquipo({ params }: PageProps<"/equipo/evento
     <main className="pagina media">
       <section className="pila"><h1>{e.titulo}</h1><p className="tenue">{e.comunidad} · {e.borrado ? "En la papelera" : e.publicado ? "Publicado" : "Borrador"}</p>
         {!!e.borrado && <p className="aviso mal">Está borrado: solo lo ve quien asistió. Para cambiar algo, restáuralo desde la <Link href="/equipo/papelera">papelera</Link>.</p>}
-        <div className="fila"><Link className="boton" href={`/equipo/eventos/${e.id}/puerta`}>Abrir la puerta</Link>{!!e.publicado && <Link className="boton segundo" href={`/eventos/${e.id}`}>Ver como asistente</Link>}</div></section>
+        <div className="fila"><Link className="boton" href={`/equipo/eventos/${e.id}/puerta`}>Abrir la puerta</Link>{!e.borrado && <Link className="boton segundo" href={`/equipo/eventos/${e.id}/sorteo`}>Sorteo</Link>}{!!e.publicado && <Link className="boton segundo" href={`/eventos/${e.id}`}>Ver como asistente</Link>}</div></section>
       <details className="caja"><summary>Editar datos</summary><FormEvento e={e} /></details>
       {!e.borrado && <section className="caja"><Borrar tipo="evento" id={e.id}>Deja de verse, con sus charlas y retos. Quien asistió conserva su sello y sus puntos.</Borrar></section>}
       <section className="pila"><h2>Charlas</h2>

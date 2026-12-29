@@ -272,4 +272,17 @@ INSERT INTO charlas (evento_id, titulo, ponente, inicio, fin, qr) SELECT id, 'AW
   `
 ALTER TABLE articulos ADD COLUMN foto TEXT;
 `,
+  // Quién ganó cada sorteo de un evento. Nadie gana dos veces en el mismo.
+  `
+CREATE TABLE sorteos (
+  id INTEGER PRIMARY KEY,
+  evento_id INTEGER NOT NULL REFERENCES eventos ON DELETE CASCADE,
+  persona_id INTEGER NOT NULL REFERENCES personas ON DELETE CASCADE,
+  premio TEXT NOT NULL,
+  ausente INTEGER NOT NULL DEFAULT 0,
+  hecho_por INTEGER REFERENCES personas ON DELETE SET NULL,
+  en TEXT NOT NULL,
+  UNIQUE (evento_id, persona_id)
+) STRICT;
+`,
 ];

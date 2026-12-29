@@ -12,7 +12,7 @@ import { DEPARTAMENTOS, GRUPO } from "./grupo.ts";
 import { COLORES, esIcono } from "./tema.ts";
 import { Aviso, ahoraISO, codigo, MAX_ENTERO } from "./util.ts";
 
-export type Estado = { ok?: string; error?: string; enlace?: string } | null;
+export type Estado = { ok?: string; error?: string; enlace?: string; ganador?: { nombre: string; premio: string } } | null;
 const txt = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 const num = (f: FormData, k: string) => { const n = Number(f.get(k)); return Number.isInteger(n) && Math.abs(n) <= MAX_ENTERO ? n : 0; };
 const obligatorio = (f: FormData, k: string, nombre: string, max = 200) => {
@@ -33,10 +33,10 @@ const fechas = (f: FormData, a: string, b: string) => {
   return [x, y] as const;
 };
 
-async function hacer(fn: () => Promise<string | Exclude<Estado, null>>): Promise<Estado> {
+async function hacer(fn: () => Promise<string | Exclude<Estado, null>>, refrescar = true): Promise<Estado> {
   try {
     const r = await fn();
-    refresh();
+    if (refrescar) refresh();
     return typeof r === "string" ? { ok: r } : r;
   } catch (e) {
     if (e instanceof Aviso) return { error: e.message };
@@ -266,6 +266,23 @@ export async function papel(_: Estado, f: FormData): Promise<Estado> {
     await j.cambiarPapel(num(f, "persona"), ev, v, p.id);
     await c.anotar(p.id, "papel", `persona ${num(f, "persona")}, evento ${ev}: ${v}`);
     return "Papel guardado.";
+  });
+}
+/** Sin refrescar: la lista de resultados contaría quién ganó antes que la animación. */
+export async function sortear(_: Estado, f: FormData): Promise<Estado> {
+  return hacer(async () => {
+    const ev = num(f, "evento");
+    const p = await equipo(await comunidadDe("eventos", ev), "organizar");
+    return { ganador: await j.sortear(ev, obligatorio(f, "premio", "premio", 80), num(f, "visto"), p.id) };
+  }, false);
+}
+export async function marcarAusente(_: Estado, f: FormData): Promise<Estado> {
+  return hacer(async () => {
+    const s = await una<{ id: number; evento_id: number }>("SELECT id, evento_id FROM sorteos WHERE id = ?", num(f, "sorteo"));
+    const p = await equipo(s && await comunidadDe("eventos", s.evento_id), "organizar");
+    await ejecutar("UPDATE sorteos SET ausente = 1 WHERE id = ?", s!.id);
+    await c.anotar(p.id, "sorteo", `${s!.id}: no estaba`);
+    return "Anotado. Ya puedes volver a sortear.";
   });
 }
 export async function guardarReto(_: Estado, f: FormData): Promise<Estado> {

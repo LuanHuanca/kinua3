@@ -7,7 +7,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 export function QrFlotante({ codigo, children }: { codigo: string; children: ReactNode }) {
   const ruta = usePathname(), ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.close(); }, [ruta]);
-  if (ruta === "/qr" || ruta.startsWith("/equipo/charlas")) return null;
+  if (ruta === "/qr" || ruta.startsWith("/equipo/charlas") || ruta.endsWith("/sorteo")) return null;
   return <>
     <Link href="/qr" className="flota" aria-label="Mostrar mi QR" onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); ref.current?.showModal(); }}>
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v6h-6" /></svg><span>Mi QR</span>

@@ -22,7 +22,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
       {ev ? <p>{ev.titulo}. <Link href="/ranking">Ver el año</Link></p> : <div className="pila">
         <Pestanas items={[[url({ comunidad: com?.id }), `Año ${anio}`], [url({ mes: true, comunidad: com?.id }), "Este mes"]]} actual={url({ mes, comunidad: com?.id })} />
         {comunidades.length > 1 && <Pestanas items={[[url({ mes }), "Todas las comunidades"], ...comunidades.map((c): [string, string] => [url({ mes, comunidad: c.id }), c.nombre])]} actual={url({ mes, comunidad: com?.id })} />}</div>}
-      {mio ? <p className="caja bloque">Vas en el puesto <b>{mio.puesto}</b>, con {mio.xp} puntos. {arriba ? `Te faltan ${arriba.xp - mio.xp + 1} para pasar a ${arriba.nombre}.` : "¡Vas en primer lugar!"}</p>
+      {mio ? <p className="caja bloque">Vas en el puesto <b>{mio.puesto}</b>, con {mio.xp} puntos. {arriba ? `Te faltan ${arriba.xp - mio.xp + 1} para pasar a ${arriba.nombre}.` : "¡Vas en primer lugar!"}{!ev && !mes && !com && <> <Link href="/tarjeta?tipo=ranking">Compartir mi puesto</Link></>}</p>
         : !p.en_ranking && <p className="caja">No apareces en el ranking. <Link href="/perfil/editar">Cámbialo en tu perfil</Link>, con tu nombre o un alias.</p>}
       {lista.length ? <Podio key={url({ mes, comunidad: com?.id })} lista={lista.slice(0, 5)} yo={p.id} /> : <Vacio>{mes ? "Este mes todavía nadie sumó puntos." : "Todavía no hay puntos aquí."}</Vacio>}
       {lista.length > 5 && <ol className="puestos" start={6}>{lista.slice(5, 50).map((x) => (

@@ -31,6 +31,12 @@ export const codigo = (n: number) => Array.from({ length: n }, () => LETRAS[rand
 export const normalizar = (t: string) =>
   t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
+/** «Ana Quispe Mamani» → «Ana Q.»: lo justo para una pantalla que ve todo el mundo. */
+export function nombreCorto(t: string): string {
+  const [nombre = "", apellido] = t.trim().split(/\s+/);
+  return apellido ? `${nombre} ${[...apellido][0]}.` : nombre;
+}
+
 export function fechaLarga(local: string): string {
   return new Date(local + "Z").toLocaleDateString("es-BO", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }

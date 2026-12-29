@@ -13,6 +13,7 @@ Todo se diseña primero para el teléfono. El panel también funciona en computa
 | Ranking | Del año, por comunidad y por evento |
 | Swag | Artículos, saldo por comunidad y movimientos |
 | Perfil | Pasaporte, badges y eventos |
+| Tarjeta | Imagen con un logro propio, para compartir o descargar |
 
 El menú inferior tiene cinco botones: Inicio, Retos, **Mi QR**, Muro y Perfil. El ranking comparte pestañas con el muro.
 
@@ -42,6 +43,7 @@ Mejoras respecto al kit:
 ## Organizador
 
 - **Eventos:** datos, charlas, QR para proyectar y equipo.
+- **Sorteo:** elige al azar entre quienes hicieron check-in; se abre desde el evento y se proyecta.
 - **Retos:** crear, abrir y cerrar.
 - **Revisión:** fotos pendientes, una por una, con aprobar o rechazar.
 - **Badges y swag:** catálogo y entregas.

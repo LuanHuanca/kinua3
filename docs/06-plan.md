@@ -13,6 +13,8 @@
 - **Diseño para laptop y teléfono**, tema claro y oscuro, menú de cuenta y QR flotante.
 - **Identidad de La Paz:** badges con dibujos, correos con la marca y 10 eventos publicados en Meetup (junio a diciembre de 2026). El horario de cada charla es aproximado.
 - **Podio** con los cinco primeros, por año o por mes; fotos en el swag y envío de fotos desde el muro.
+- **Tarjetas para compartir:** evento, invitación, badge, puesto, resumen del año y premio, en cuadrado o historia. Se dibujan en el teléfono de cada persona.
+- **Sorteo en vivo** entre quienes hicieron check-in, para proyectar.
 - **Datos de ejemplo** desde Equipo > Comunidades.
 - **Publicada** en Amplify.
 

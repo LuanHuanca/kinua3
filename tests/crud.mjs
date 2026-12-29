@@ -264,6 +264,40 @@ try {
   assert.match(await nadie.html(`/eventos/${ev}`), /Evento Crud 2/);
   paso("papelera: borrar y restaurar los 6 tipos, plazo de los badges y nada se pierde");
 
+  // Sorteo y tarjetas
+  const SORTEO = `${E}/sorteo`, dentro = async () => (await todos("SELECT persona_id p FROM participaciones x WHERE evento_id=? AND NOT EXISTS (SELECT 1 FROM membresias m WHERE m.persona_id=x.persona_id AND m.rol='organizador') ORDER BY p", ev)).map((x) => x.p);
+  const TJ = (tipo, id = 0) => `/tarjeta?tipo=${tipo}&id=${id}`, sorteos = () => todos("SELECT * FROM sorteos WHERE evento_id=? ORDER BY id", ev);
+  const pueden = await dentro();
+  assert.ok(pueden.includes(A.id) && pueden.length >= 2);
+  for (const c of [vol, otro, ana]) assert.ok([307, 404].includes((await c.ir(SORTEO)).status), "solo organiza quien puede");
+  const boleta = await org.form(SORTEO, "Sortear");
+  assert.match((await org.mandar(SORTEO, boleta, { premio: " " })).msg, /Falta: premio/);
+  for (const c of [vol, otro, ana, nadie]) await c.mandar("/muro", boleta, { premio: "Trampa" }).catch(() => {});
+  assert.equal((await sorteos()).length, 0, "nadie más puede sortear");
+  const doble = await Promise.all([1, 2].map(() => org.mandar(SORTEO, boleta, { premio: "Taza <b>" })));
+  assert.equal(doble.filter((x) => /Ya se hizo otro sorteo/.test(x.msg)).length, 1, "un doble toque sortea una vez");
+  const [s1] = await sorteos();
+  assert.ok(pueden.includes(s1.persona_id));
+  assert.ok((await org.html(SORTEO)).includes("Taza &lt;b&gt;"));
+  await org.hacer(SORTEO, "No está", {});
+  assert.equal((await sorteos())[0].ausente, 1);
+  assert.match(await org.html(SORTEO), /No estaba/);
+  for (let i = 1; i < pueden.length; i++) await org.hacer(SORTEO, "Sortear", { premio: `Premio ${i}` });
+  assert.deepEqual((await sorteos()).map((x) => x.persona_id).sort((a, b) => a - b), pueden, "cada quien sale una sola vez");
+  assert.match((await org.mandar(SORTEO, boleta, { premio: "Otro", visto: String(pueden.length) })).msg, /No queda nadie/);
+  const quien = { [A.id]: ana, [Be.id]: beto, [V.id]: vol, [X.id]: otro };
+  for (const s of await sorteos()) {
+    if (!quien[s.persona_id]) continue;
+    assert.equal((await quien[s.persona_id].ir(TJ("sorteo", s.id))).status, s.ausente ? 404 : 200);
+    assert.equal((await org.ir(TJ("sorteo", s.id))).status, 404, "el premio de otra persona no");
+    assert.equal(/Ganaste en el sorteo/.test(await quien[s.persona_id].html(`/eventos/${ev}`)), !s.ausente);
+  }
+  const suyo = (await uno("SELECT badge_id b FROM badges_persona WHERE persona_id=? ORDER BY badge_id LIMIT 1", A.id)).b;
+  for (const u of [TJ("evento", ev), TJ("badge", suyo), TJ("anio"), TJ("ranking"), "/tarjeta"]) assert.match(await ana.html(u), /<canvas/, u);
+  for (const u of [TJ("evento", 999999), TJ("badge", 999999), TJ("otra"), TJ("invitacion", 999999)]) assert.equal((await ana.ir(u)).status, 404, u);
+  assert.equal((await nadie.ir(TJ("evento", ev))).status, 307);
+  paso("sorteo: permisos, doble toque, ausentes y sin repetir; tarjetas solo de lo propio");
+
   // El equipo mira la web como usuario
   assert.equal((await admin.hacer("/equipo", "Ver como usuario", {})).r.status, 303);
   assert.equal((await admin.ir("/equipo")).status, 307);
@@ -280,7 +314,7 @@ try {
   assert.match((await ana.hacer(PE, "Borrar para siempre", { confirmar: "no" })).msg, /BORRAR/);
   const f = (await uno("SELECT foto FROM personas WHERE id=?", A.id)).foto;
   await ana.hacer(PE, "Borrar para siempre", { confirmar: "borrar" });
-  for (const t of ["movimientos", "envios", "participaciones", "canjes", "sesiones", "badges_persona"]) assert.equal((await uno(`SELECT count(*) n FROM ${t} WHERE persona_id=?`, A.id)).n, 0, t);
+  for (const t of ["movimientos", "envios", "participaciones", "canjes", "sesiones", "badges_persona", "sorteos"]) assert.equal((await uno(`SELECT count(*) n FROM ${t} WHERE persona_id=?`, A.id)).n, 0, t);
   assert.ok(!hayFoto(f) && !hayFoto(e3.foto));
   assert.match((await admin.hacer(PE, "Borrar para siempre", { confirmar: "BORRAR" })).msg, /única cuenta administradora/);
   await beto.hacer("/perfil", "Cerrar sesión", {});

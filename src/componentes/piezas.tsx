@@ -21,6 +21,8 @@ export const Escalera = () =>
 
 const trazo = (icono: string, n: string, f: string, b: string) =>
   Object.hasOwn(DIBUJOS, icono) ? pintar(icono as NombreDibujo, n, f, b) : `<path fill="${n}" d="${GLIFOS[icono as NombreGlifo] ?? GLIFOS.c1}"/>`;
+/** El mismo dibujo como archivo suelto, para la tarjeta de compartir. */
+export const svgDibujo = (g: string, c: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="960" height="960">${trazo(g, "#000", tema(c), "#fff")}</svg>`;
 export const Dibujo = ({ g, c }: { g: string; c: string }) =>
   <span className="glifo" style={estiloTema(c)} aria-hidden="true"><svg viewBox="0 0 48 48" dangerouslySetInnerHTML={{ __html: trazo(g, "#000", tema(c), "#fff") }} /></span>;
 
@@ -37,12 +39,13 @@ export function DibujoBadge({ icono, color, ganado = true, titulo }: { icono: st
 /** La portada: La Paz en bloques de color. */
 export const Mosaico = () =>
   <div className="mosaico" aria-hidden="true">{(["teleferico", "c3", "saltena", "a2", "illimani", "bus", "chakana", "b2", "llama", "zampona", "c2", "sombrero", "d3", "marraqueta", "charango", "a1"] as const).map((g, i) => <Dibujo key={g} g={g} c={COLORES[(i * 2 + (i >> 2)) % 5]!} />)}</div>;
-export function Badge({ b }: { b: TBadge }) {
+export function Badge({ b, compartir = false }: { b: TBadge; compartir?: boolean }) {
   return (
     <li className="badge">
       <DibujoBadge icono={b.icono} color={b.color} ganado={!!b.en} />
       <b>{b.nombre}</b>
       <small>{b.descripcion}{b.hasta && (b.en ? " · Edición limitada" : ` · Hasta el ${fechaLarga(b.hasta)}`)}{b.en ? "" : " (pendiente)"}</small>
+      {compartir && <Link className="mas" href={`/tarjeta?tipo=badge&id=${b.id}`} aria-label={`Compartir el badge ${b.nombre}`}>Compartir</Link>}
     </li>
   );
 }

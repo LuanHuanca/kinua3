@@ -17,6 +17,7 @@ export default async function PaginaEvento({ params }: PageProps<"/eventos/[id]"
   const yoId = p?.id ?? 0;
   const presente = await una<{ papel: string }>("SELECT papel FROM participaciones WHERE persona_id = ? AND evento_id = ?", yoId, e.id);
   if (e.borrado && !presente) notFound();
+  const premios = await todas<{ id: number; premio: string }>("SELECT id, premio FROM sorteos WHERE evento_id = ? AND persona_id = ? AND ausente = 0", e.id, yoId);
   const charlas = await todas<Charla & { fui: number; nota: number | null; comentario: string | null }>(
     `SELECT ch.*, a.persona_id IS NOT NULL fui, v.nota, v.comentario FROM charlas ch
      LEFT JOIN asistencias_charla a ON a.charla_id = ch.id AND a.persona_id = ?1
@@ -34,8 +35,10 @@ export default async function PaginaEvento({ params }: PageProps<"/eventos/[id]"
           {presente && <span className="chapa bien">Asististe{presente.papel !== "asistente" && ` como ${presente.papel}`}</span>}
           {e.enlace && <a className="boton" href={e.enlace} target="_blank" rel="noreferrer">{pasado ? "Ver la publicación" : "Inscribirme"}</a>}
           {p && <Link className="boton segundo" href={`/ranking?evento=${e.id}`}>Ranking del evento</Link>}
+          {p && (presente || !pasado) && <Link className="boton segundo" href={`/tarjeta?tipo=${presente ? "evento" : "invitacion"}&id=${e.id}`}>{presente ? "Compartir que estuve" : "Invitar a alguien"}</Link>}
         </div>
       </section>
+      {premios.map((x) => <p className="caja bloque" key={x.id}>¡Ganaste en el sorteo: <b>{x.premio}</b>! Pídeselo al equipo. <Link href={`/tarjeta?tipo=sorteo&id=${x.id}`}>Compartir</Link></p>)}
       {(charlas.length > 0 || !pasado) && <section className="pila"><h2>Charlas</h2>
         {!charlas.length && <Vacio>La agenda se publicará pronto.</Vacio>}
         <div className="dos">{charlas.map((ch) => (
