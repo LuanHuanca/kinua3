@@ -78,6 +78,13 @@ aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --app kinua --env producti
 
 Sin correo configurado, en la nube no se pueden crear cuentas con correo. Sin Google configurado, el botón no aparece.
 
+## Si falla por «different checksum»
+
+Amplify no deja cambiar una migración ya aplicada, ni siquiera sus saltos de línea. Pasó el 29 de diciembre de 2026: la primera publicación salió desde Windows, que guarda CRLF, y las siguientes desde GitHub, con LF.
+
+- `migrations/` se guarda con CRLF y `.gitattributes` impide que Git la convierta. `npm test` avisa si una publicada cambia.
+- Compara tu carpeta con lo aplicado: `aws amplifygen3 migration list --app kinua --env production --region us-east-1`.
+
 ## Cuidados con Terraform
 
 - **Guarda `infra/terraform.tfstate`.** Es la lista de lo que creó. No va a git. Descarga una copia (CloudShell → Actions → Download file): CloudShell borra su disco tras 120 días sin uso.

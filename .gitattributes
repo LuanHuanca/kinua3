@@ -1,0 +1,3 @@
+# Amplify compara cada migración byte a byte con la que ya aplicó. Las primeras se aplicaron desde Windows,
+# con saltos de línea CRLF: aquí se guardan igual, y Git no debe convertirlas en ninguna máquina.
+migrations/*.sql -text
