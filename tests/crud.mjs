@@ -112,7 +112,8 @@ try {
   await ana.hacer(`/retos/${re}`, "Enviar a revisión", { enlace: "https://example.com/dos", compartir: "si" });
   const e2 = await envio(re);
   await org.hacer(Rv, "Aprobar", {}, `value="${e2.id}"`);
-  await ana.hacer(`/retos/${rf}`, "Enviar a revisión", { foto: await foto("#090"), texto: "Mi foto", compartir: "si" });
+  await ana.hacer("/muro", "Enviar a revisión", { reto: String(rf), foto: await foto("#090"), texto: "Mi foto" });
+  assert.match(await ana.html("/muro"), /1 envío en revisión/);
   const e3 = await envio(rf);
   await org.hacer(Rv, "Aprobar", {}, `value="${e3.id}"`);
   assert.equal(await saldo(), 125);
@@ -131,7 +132,12 @@ try {
   assert.match((await org.hacer(S, "Agregar", { comunidad: String(c1), nombre: "Malo", costo: "0", existencias: "1" })).msg, /Revisa/);
   await org.hacer(S, "Agregar", { comunidad: String(c1), nombre: "Taza Crud", costo: "50", existencias: "1" });
   const art = (await uno("SELECT id FROM articulos WHERE nombre='Taza Crud'")).id;
-  await org.hacer(S, "Guardar", { nombre: "Taza Crud 2", costo: "60", existencias: "1" }, `name="id" value="${art}"`);
+  await org.hacer(S, "Guardar", { nombre: "Taza Crud 2", costo: "60", existencias: "1", foto: await foto("#00f") }, `name="id" value="${art}"`);
+  const fotoSwag = async () => (await uno("SELECT foto f FROM articulos WHERE id=?", art)).f, sf1 = await fotoSwag();
+  assert.equal((await ana.ir(`/fotos/${sf1}`)).status, 200); assert.equal((await nadie.ir(`/fotos/${sf1}`)).status, 404);
+  assert.ok((await ana.html("/swag")).includes(sf1));
+  await org.hacer(S, "Guardar", { nombre: "Taza Crud 2", costo: "60", existencias: "1", foto: await foto("#0ff") }, `name="id" value="${art}"`);
+  assert.ok(await fotoSwag() !== sf1 && !hayFoto(sf1) && hayFoto(await fotoSwag()), "la foto nueva reemplaza a la anterior");
   const fEntrega = await vol.form(`/c/${A.qr}`, "Entregar y descontar");
   assert.match((await vol.mandar(`/c/${A.qr}`, fEntrega, { articulo: String(art) })).t + "", /Saldo 65|Le quedan 65/);
   assert.equal(await saldo(), 65);
