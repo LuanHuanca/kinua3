@@ -25,7 +25,7 @@ npm start
 | `npm run crud` | Crear, ver, editar y borrar con cada rol, y permisos |
 | `npm run cuentas` | Alta con código, recuperación y entrada con Google |
 | `npm run estres` | 200 personas a la vez y golpes simultáneos |
-| `npm run test:pg`, `e2e:pg`, `crud:pg` y `estres:pg` | Lo mismo con PostgreSQL ([cómo](docs/08-amplify.md#probar-con-postgresql)) |
+| `npm run test:pg`, `e2e:pg`, `crud:pg`, `cuentas:pg` y `estres:pg` | Lo mismo con PostgreSQL ([cómo](docs/08-amplify.md#probar-con-postgresql)) |
 | `npm run build:amplify` | Compila el paquete para Amplify |
 
 ## Dónde funciona

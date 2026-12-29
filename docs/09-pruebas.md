@@ -10,7 +10,7 @@ Usan una base temporal; nunca tocan la real. Antes, `npm run build`.
 | `npm run cuentas` | Código por correo, recuperar contraseña, Google y sus abusos |
 | `npm run estres` | 200 registros desde la misma wifi, 200 check-in, golpes simultáneos y 50 personas navegando |
 
-`ESTRES_GENTE` (máximo 1900) y `ESTRES_SEGUNDOS` cambian la carga.
+`ESTRES_GENTE` (máximo 480) y `ESTRES_SEGUNDOS` cambian la carga.
 
 ## Resultados del 28 de diciembre de 2026
 
@@ -18,9 +18,23 @@ Usan una base temporal; nunca tocan la real. Antes, `npm run build`.
 - **Golpes simultáneos:** ningún punto, entrega, cuenta ni enlace duplicado.
 - **Web publicada, desde una sola dirección:** 4.727 páginas con sesión en 15 s sin errores, mediana 52 ms. En páginas públicas, tras unas 9.700 visitas en 15 s, Amplify respondió 429 (demasiadas peticiones).
 
+## Revisión del 29 de diciembre de 2026
+
+Tres revisiones del código: seguridad, rendimiento y claridad. Se corrigió lo importante. Con PostgreSQL en el mismo servidor:
+
+- **200 personas marcan la misma charla a la vez:** 2 s en total.
+- **50 personas navegando:** unas 100 páginas por segundo, sin errores.
+
+Queda anotado, sin hacer:
+
+- Un organizador puede marcar «No está» y repetir un sorteo. Se ve en la lista de resultados y en la auditoría.
+- Un organizador puede darse a sí mismo el papel de speaker. No sale en el ranking y otra persona tiene que entregarle el swag.
+- La política de contenido (CSP) no limita los scripts. No se encontró ningún hueco que lo aproveche.
+
 ## Límites conocidos
 
-- **2000 registros por hora en total**, para frenar robots. No hay límite por red: en un evento todos comparten la misma wifi.
+- **Códigos por correo, por hora:** 2000 en total, 500 por red y 5 por correo (10 al día). El de red es alto porque en un evento todos comparten la misma wifi.
+- **Gmail envía unos 500 correos al día:** con más registros en un día hace falta Amazon SES.
 - **10 intentos de contraseña por correo** cada 15 minutos.
 
 ## En el navegador, con Claude

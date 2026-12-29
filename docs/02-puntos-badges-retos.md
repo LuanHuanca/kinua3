@@ -21,7 +21,7 @@ Motivo de separarlos: con un solo contador, quien pide una polera cae en el rank
 | Reto en el evento | 1 a 30 | 60 por evento |
 | Reto desde casa | 1 a 20 | 40 al mes |
 | Ser voluntario | 80 | 1 por evento |
-| Dar una charla | 100 | 1 por charla |
+| Dar una charla | 100 | 1 por evento |
 
 **Ejemplo:** una persona llega (50), asiste a 3 charlas (60), las evalúa (30) y hace retos hasta el límite (60). Total: **200 puntos**.
 

@@ -22,7 +22,7 @@ El kit recomienda una base de datos nueva por cada edición. Aquí se necesita l
 
 SQLite no necesita instalar ni pagar nada, pero Amplify no conserva archivos. Allí se usa su PostgreSQL. `src/lib/db.ts` elige el motor y las consultas son las mismas para ambos, así que solo se usa SQL común.
 
-- **Las transacciones van de una en una**, también en PostgreSQL. Evita gastar dos veces un saldo, y sobra velocidad para este tamaño.
+- **Las transacciones van de una en una**, también en PostgreSQL. Evita gastar dos veces un saldo. La excepción es marcar una charla y contar intentos: ahí solo espera la misma persona, porque toda la sala escanea a la vez.
 - **La base de Amplify, y no Aurora aparte:** viene incluida en el plan gratuito y no hay que administrarla.
 - **Nadie lee las tablas desde fuera.** La API pública que trae Amplify no tiene permisos sobre ellas, y su registro de usuarios está cerrado.
 
@@ -50,6 +50,7 @@ src/lib/esquema.ts    tablas en SQLite
 migrations/           las mismas tablas en PostgreSQL
 src/lib/fotos.ts      fotos en disco o S3
 src/lib/acciones.ts   lo que hace cada botón
+src/lib/tarjetas.ts   qué dice cada tarjeta para compartir
 src/lib/tema.ts       colores y glifos
 src/app/              pantallas
 tests/                reglas y recorrido completo
@@ -71,6 +72,8 @@ tests/                reglas y recorrido completo
 | `movimientos` | Cada suma o resta de puntos |
 | `badges` / `badges_persona` | Catálogo y quién ganó cada uno |
 | `articulos` / `canjes` | Swag, existencias y entregas |
+| `sorteos` | Quién ganó cada premio y si estaba |
+| `codigos` / `intentos` | Códigos por correo y límites de intentos |
 | `auditoria` | Acciones delicadas del equipo |
 
 ## Reglas que no se pueden romper
@@ -78,7 +81,7 @@ tests/                reglas y recorrido completo
 1. **El libro de movimientos es la verdad.** XP y saldo salen de sumar `movimientos`. Nada se borra: un error se corrige con otro movimiento.
 2. **Una acción, un pago.** `movimientos` tiene una clave única con persona, acción y referencia. Dos toques seguidos no pagan doble.
 3. **Canje completo o nada.** Saldo, existencias y entrega cambian en una sola transacción.
-4. **Los permisos se revisan en el servidor.** Ocultar un botón no es seguridad.
+4. **Los permisos se revisan en el servidor.** Ocultar un botón no es seguridad. La puerta y las entregas identifican a la persona por su QR, no por su número de cuenta.
 5. **El QR personal no contiene datos.** Solo un identificador aleatorio que se puede cambiar.
 
 Las reglas 2 y 4 salen de leer Kinua. Al reclamar, primero consulta si el código se usó y después lo guarda, así que dos peticiones simultáneas podrían pagar doble. Y la función que descuenta puntos tiene pendiente comprobar que quien la llama es organizador.

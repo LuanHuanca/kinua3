@@ -9,13 +9,14 @@ Todo se diseña primero para el teléfono. El panel también funciona en computa
 | Inicio | Evento de hoy, próximo paso, puntos y retos abiertos |
 | Mi QR | Código para la puerta y campo para escribir el de una charla |
 | Retos | Desde casa y en el evento; abiertos y los míos |
-| Muro | Retos cumplidos de la comunidad |
-| Ranking | Del año, por comunidad y por evento |
+| Eventos | Próximos y pasados, con su agenda |
+| Muro | Retos cumplidos de la comunidad y envío de fotos |
+| Ranking | Podio y lista del año, del mes, por comunidad y por evento |
 | Swag | Artículos, saldo por comunidad y movimientos |
 | Perfil | Pasaporte, badges y eventos |
 | Tarjeta | Imagen con un logro propio, para compartir o descargar |
 
-El menú inferior tiene cinco botones: Inicio, Retos, **Mi QR**, Muro y Perfil. El ranking comparte pestañas con el muro.
+El menú inferior tiene cinco botones: Inicio, Eventos, Retos, Muro y Perfil. **Mi QR** es un botón flotante, siempre a mano.
 
 Los QR son enlaces: se leen con la **cámara normal del teléfono**, sin escáner propio ni permisos.
 
@@ -59,8 +60,8 @@ Responde a estas preguntas y se descarga en CSV, que se abre con Excel:
 - ¿Quiénes son los más participativos? Por XP y por asistencia, en listas separadas.
 - ¿Cuántos son nuevos y cuántos vuelven?
 - ¿Quién venía seguido y dejó de venir?
-- ¿Qué charlas tuvieron mejor nota y más público?
-- ¿Qué retos funcionaron?
+
+La nota y el público de cada charla se ven en la página de su evento.
 
 ## Estilo visual
 
