@@ -40,23 +40,32 @@ try {
   // 2. La puerta: 10 check-in a la vez
   const campos = await admin.form(`/c/${P[0].qr}`, "Hacer check-in", `name="evento" value="${ev}"`);
   a = performance.now();
-  await aLaVez(P, 10, (p) => medir(t.puerta, () => admin.mandar(`/c/${p.qr}`, campos, { persona: String(p.id) })));
+  await aLaVez(P, 10, (p) => medir(t.puerta, () => admin.mandar(`/c/${p.qr}`, campos, { qr: p.qr })));
   assert.equal((await uno("SELECT count(*) n FROM participaciones WHERE evento_id=?", ev)).n, GENTE);
   console.log(`  ✓ ${GENTE} check-in, 10 a la vez, en ${((performance.now() - a) / 1000).toFixed(1)} s: ${resumen(t.puerta)}`);
+
+  // Toda la sala escanea el QR de una charla
+  await uno("INSERT INTO charlas (evento_id,titulo,ponente,inicio,fin,qr) VALUES (?,'Charla Estrés','',?,?,'ESTRES') RETURNING id", ev, hora(-5), hora(60));
+  const sala = gente, marcar = await sala[0].form("/q/ESTRES", "Estoy en esta charla");
+  t.charla = []; a = performance.now();
+  await Promise.all(sala.map((g) => medir(t.charla, () => g.mandar("/q/ESTRES", marcar))));
+  assert.equal((await uno("SELECT count(*) n FROM asistencias_charla a JOIN charlas c ON c.id = a.charla_id WHERE c.qr='ESTRES'")).n, sala.length);
+  assert.equal((await uno("SELECT count(*) n FROM movimientos WHERE accion='charla' AND evento_id=?", ev)).n, sala.length);
+  console.log(`  ✓ ${sala.length} personas marcan la misma charla a la vez, en ${((performance.now() - a) / 1000).toFixed(1)} s: ${resumen(t.charla)}`);
 
   // 3. Golpes simultáneos: nada se duplica
   const veces = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   const saldo = async (id) => (await uno("SELECT sum(saldo) s FROM movimientos WHERE persona_id=?", id)).s;
-  await veces(20, () => admin.mandar(`/c/${P[0].qr}`, campos, { persona: String(P[0].id) }));
-  assert.equal(await saldo(P[0].id), 50, "20 check-in iguales suman uno");
+  await veces(20, () => admin.mandar(`/c/${P[0].qr}`, campos, { qr: P[0].qr }));
+  assert.equal(await saldo(P[0].id), 70, "20 check-in iguales suman uno");
   const g0 = gente.at(-1), id0 = (await uno("SELECT id FROM personas WHERE correo=?", `p${GENTE - 1}@estres.test`)).id;
   const fr = await g0.form(`/retos/${reto}`, "Comprobar");
   await veces(5, () => g0.mandar(`/retos/${reto}`, fr, { texto: "LLAMA" }));
-  assert.equal(await saldo(id0), 60, "5 respuestas iguales suman una");
-  const entrega = await admin.form(`/c/${P[1].qr}`, "Entregar y descontar", `name="persona"`);
-  await veces(10, () => admin.mandar(`/c/${P[1].qr}`, entrega, { persona: String(P[1].id), articulo: String(art) }));
-  assert.equal(await saldo(P[1].id), 0, "no se gasta dos veces el mismo saldo");
-  await veces(30, (i) => admin.mandar(`/c/${P[i + 2].qr}`, entrega, { persona: String(P[i + 2].id), articulo: String(art) }));
+  assert.equal(await saldo(id0), 80, "5 respuestas iguales suman una");
+  const entrega = await admin.form(`/c/${P[1].qr}`, "Entregar y descontar", `name="qr"`);
+  await veces(10, () => admin.mandar(`/c/${P[1].qr}`, entrega, { qr: P[1].qr, articulo: String(art) }));
+  assert.equal(await saldo(P[1].id), 20, "no se gasta dos veces el mismo saldo");
+  await veces(30, (i) => admin.mandar(`/c/${P[i + 2].qr}`, entrega, { qr: P[i + 2].qr, articulo: String(art) }));
   assert.equal((await uno("SELECT existencias e FROM articulos WHERE id=?", art)).e, 0);
   assert.equal((await uno("SELECT count(*) n FROM canjes WHERE articulo_id=?", art)).n, 5, "5 unidades, 5 entregas");
   const doble = new Cliente();

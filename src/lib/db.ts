@@ -9,7 +9,7 @@ export type Conexion = {
   todas(sql: string, p: V[]): Promise<Fila[]>;
   ejecutar(sql: string, p: V[]): Promise<number>;
 };
-export type Motor = Conexion & { tx<T>(fn: (c: Conexion) => Promise<T>): Promise<T>; cerrar(): Promise<void> };
+export type Motor = Conexion & { tx<T>(fn: (c: Conexion) => Promise<T>, llave?: string): Promise<T>; cerrar(): Promise<void> };
 
 /** Lo fija la compilación para Amplify (`npm run build:amplify`). */
 export const enNube = () => process.env.KINUA_NUBE === "1";
@@ -37,10 +37,11 @@ export const ejecutar = async (sql: string, ...p: V[]) => ({ cambios: await (awa
 /** Inserta una fila y devuelve su id. */
 export const insertar = async (sql: string, ...p: V[]): Promise<number> => (await una<{ id: number }>(`${sql} RETURNING id`, ...p))!.id;
 
-/** Todo o nada, y de una en una. Las llamadas anidadas se suman a la transacción de fuera. */
-export async function tx<T>(fn: () => Promise<T>): Promise<T> {
+/** Todo o nada, y de una en una. Las llamadas anidadas se suman a la transacción de fuera.
+    Con `llave`, en PostgreSQL solo espera a las de la misma llave: nada que toque saldos, topes o existencias debe usarla. */
+export async function tx<T>(fn: () => Promise<T>, llave?: string): Promise<T> {
   if (enTx.getStore()) return fn();
-  return (await motor()).tx((c) => enTx.run(c, fn));
+  return (await motor()).tx((c) => enTx.run(c, fn), llave);
 }
 /** Para scripts y pruebas: sin esto, PostgreSQL mantiene vivo el proceso. */
 export async function cerrar() {

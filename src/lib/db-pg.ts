@@ -41,13 +41,13 @@ export async function motorPostgres(url?: string): Promise<Motor> {
     // Repetir una lectura no cambia nada; una escritura suelta no se repite, porque pudo llegar a guardarse.
     todas: (sql, p) => (/^\s*(SELECT|WITH)\b/i.test(sql) ? insistir(() => directa.todas(sql, p)) : directa.todas(sql, p)),
     ejecutar: directa.ejecutar,
-    async tx(fn) {
+    async tx(fn, llave) {
       const c = await insistir(async () => {
         const nueva = await pool.connect();
         try {
           await nueva.query("BEGIN");
           // Una transacción a la vez, como en SQLite: así no se gasta dos veces el mismo saldo.
-          await nueva.query("SELECT pg_advisory_xact_lock(5464)");
+          await (llave ? nueva.query("SELECT pg_advisory_xact_lock(5465, hashtext($1))", [llave]) : nueva.query("SELECT pg_advisory_xact_lock(5464)"));
           return nueva;
         } catch (e) {
           nueva.release(true);

@@ -5,9 +5,16 @@ export class Aviso extends Error {}
 
 export const ZONA = "America/La_Paz";
 
+// Crear un formateador cuesta 30 veces más que usarlo, y una página los usa cientos de veces.
+const relojes = new Map<string, Intl.DateTimeFormat>();
+const LARGA = new Intl.DateTimeFormat("es-BO", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const MES = new Intl.DateTimeFormat("es-BO", { timeZone: "UTC", month: "short" });
+
 /** «2027-03-14T18:30» en la hora del lugar. Se compara como texto. */
 export function horaLocal(zona = ZONA, cuando = new Date()): string {
-  return cuando.toLocaleString("sv-SE", { timeZone: zona }).replace(" ", "T").slice(0, 16);
+  let f = relojes.get(zona);
+  if (!f) relojes.set(zona, f = new Intl.DateTimeFormat("sv-SE", { timeZone: zona, dateStyle: "short", timeStyle: "medium" }));
+  return f.format(cuando).replace(" ", "T").slice(0, 16);
 }
 
 /** Suma minutos a una hora local. */
@@ -38,9 +45,10 @@ export function nombreCorto(t: string): string {
 }
 
 export function fechaLarga(local: string): string {
-  return new Date(local + "Z").toLocaleDateString("es-BO", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const d = new Date(local.length > 10 ? local + "Z" : local);
+  return Number.isNaN(d.getTime()) ? "" : LARGA.format(d);
 }
-export const mesCorto = (local: string) => new Date(local + "Z").toLocaleDateString("es-BO", { timeZone: "UTC", month: "short" }).replace(".", "");
+export const mesCorto = (local: string) => MES.format(new Date(local + "Z")).replace(".", "");
 export const hora = (local: string) => local.slice(11, 16);
 
 /** Una celda de CSV. Las que empiezan como fórmula se neutralizan para Excel. */

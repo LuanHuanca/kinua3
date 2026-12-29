@@ -10,20 +10,22 @@ import { estiloTema } from "@/lib/tema";
 import { fechaLarga, hora, horaLocal, idDe } from "@/lib/util";
 
 export default async function PaginaEvento({ params }: PageProps<"/eventos/[id]">) {
-  const e = await evento(idDe((await params).id));
+  const id = idDe((await params).id), [e, p] = await Promise.all([evento(id), yo()]);
   if (!e?.publicado) notFound();
-  const p = await yo();
   const pasado = e.fin < horaLocal(e.zona);
   const yoId = p?.id ?? 0;
-  const presente = await una<{ papel: string }>("SELECT papel FROM participaciones WHERE persona_id = ? AND evento_id = ?", yoId, e.id);
-  if (e.borrado && !presente) notFound();
-  const premios = await todas<{ id: number; premio: string }>("SELECT id, premio FROM sorteos WHERE evento_id = ? AND persona_id = ? AND ausente = 0", e.id, yoId);
-  const charlas = await todas<Charla & { fui: number; nota: number | null; comentario: string | null }>(
+  const [presente, premios, visibles, enviados, charlas] = await Promise.all([
+    una<{ papel: string }>("SELECT papel FROM participaciones WHERE persona_id = ? AND evento_id = ?", yoId, e.id),
+    todas<{ id: number; premio: string }>("SELECT id, premio FROM sorteos WHERE evento_id = ? AND persona_id = ? AND ausente = 0", e.id, yoId),
+    p ? retosVisibles() : [], todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", yoId),
+    todas<Charla & { fui: number; nota: number | null; comentario: string | null }>(
     `SELECT ch.*, a.persona_id IS NOT NULL fui, v.nota, v.comentario FROM charlas ch
      LEFT JOIN asistencias_charla a ON a.charla_id = ch.id AND a.persona_id = ?1
-     LEFT JOIN evaluaciones v ON v.charla_id = ch.id AND v.persona_id = ?1 WHERE ch.evento_id = ?2 AND (ch.borrado_en IS NULL OR a.persona_id IS NOT NULL) ORDER BY ch.inicio`, yoId, e.id);
-  const retos = (await retosVisibles()).filter((r) => r.evento_id === e.id && !r.borrado);
-  const estados = new Map((await todas<{ reto_id: number; estado: string }>("SELECT reto_id, estado FROM envios WHERE persona_id = ?", yoId)).map((x) => [x.reto_id, x.estado]));
+     LEFT JOIN evaluaciones v ON v.charla_id = ch.id AND v.persona_id = ?1 WHERE ch.evento_id = ?2 AND (ch.borrado_en IS NULL OR a.persona_id IS NOT NULL) ORDER BY ch.inicio`, yoId, e.id),
+  ]);
+  if (e.borrado && !presente) notFound();
+  const retos = visibles.filter((r) => r.evento_id === e.id && !r.borrado);
+  const estados = new Map(enviados.map((x) => [x.reto_id, x.estado]));
   return (
     <main className="pagina" style={estiloTema(e.color)}>
       <section className="pila">

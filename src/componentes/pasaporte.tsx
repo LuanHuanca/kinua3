@@ -11,9 +11,9 @@ import { horaLocal } from "@/lib/util";
 const GLIFO_SELLO = Object.keys(GLIFOS);
 const REDES: Record<string, string> = { builder: "Builder Center", linkedin: "LinkedIn", github: "GitHub", web: "Web" };
 export async function Pasaporte({ p, propio, children }: { p: Persona; propio: boolean; children?: React.ReactNode }) {
-  const anio = horaLocal().slice(0, 4), xp = await xpDelAnio(p.id, anio), badges = await badgesDe(p.id);
-  const eventos = await todas<{ id: number; titulo: string; dia: string; color: string; papel: string }>(
-    "SELECT e.id, e.titulo, substr(e.inicio,1,10) dia, e.color, x.papel FROM participaciones x JOIN eventos e ON e.id = x.evento_id WHERE x.persona_id = ? ORDER BY e.inicio DESC", p.id);
+  const anio = horaLocal().slice(0, 4);
+  const [xp, badges, eventos] = await Promise.all([xpDelAnio(p.id, anio), badgesDe(p.id), todas<{ id: number; titulo: string; dia: string; color: string; papel: string }>(
+    "SELECT e.id, e.titulo, substr(e.inicio,1,10) dia, e.color, x.papel FROM participaciones x JOIN eventos e ON e.id = x.evento_id WHERE x.persona_id = ? ORDER BY e.inicio DESC", p.id)]);
   const enlaces = Object.entries(JSON.parse(p.enlaces) as Record<string, string>).filter(([k]) => REDES[k]);
   const [nombre, ...resto] = p.nombre.split(" ");
   const ganados = badges.filter((b) => b.en), faltan = badges.filter((b) => !b.en);

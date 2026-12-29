@@ -12,6 +12,7 @@ const PUBLICADAS: Record<string, string> = {
   "20261229040000_grupo_la_paz.sql": "999a97b133b33336799712d1e300079d1e2611e08ed8798f36e752c6b5b272a5",
   "20261229140000_fotos_de_swag.sql": "8c41494d171712f1fddc34b6060f39bc55c8a11d35ca38419db7efdaf08aa539",
   "20261229200000_sorteos.sql": "1dbeec223678408c14f0cf3352d07108de33c663c7ff0900f93a0325d13ab6da",
+  "20261229210000_indices.sql": "b470a1d1afc95bf8a1260fb738270f158cb010e242c9cdf93c4df145b572119b",
 };
 test("las migraciones publicadas no cambian", () => {
   assert.deepEqual(Object.fromEntries(readdirSync("migrations").filter((f) => f in PUBLICADAS).map((f) => [f, createHash("sha256").update(readFileSync(`migrations/${f}`)).digest("hex")])), PUBLICADAS);

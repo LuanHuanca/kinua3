@@ -7,7 +7,7 @@ import { COLORES, estiloTema, GLIFOS, tema, type Color, type NombreGlifo } from 
 import { fechaLarga, hora, mesCorto } from "@/lib/util";
 
 export function Avatar({ nombre, foto, lado = 44 }: { nombre: string; foto?: string | null; lado?: number }) {
-  if (foto) return <img className="avatar" src={`/fotos/${foto}`} alt="" width={lado} height={lado} style={{ width: lado, height: lado }} />;
+  if (foto) return <img className="avatar" src={`/fotos/${foto}`} alt="" loading="lazy" width={lado} height={lado} style={{ width: lado, height: lado }} />;
   const letras = nombre.split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
   return <span className="avatar" aria-hidden="true" style={{ width: lado, height: lado, fontSize: lado * 0.34 }}>{letras}</span>;
 }

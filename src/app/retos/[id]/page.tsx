@@ -10,14 +10,14 @@ import { fechaLarga, hora, idDe } from "@/lib/util";
 
 export default async function PaginaReto({ params }: PageProps<"/retos/[id]">) {
   const id = idDe((await params).id);
-  const p = await exigirSesion(`/retos/${id}`);
-  const r = await reto(id);
+  const [p, r] = await Promise.all([exigirSesion(`/retos/${id}`), reto(id)]);
   if (!r || (r.evento_id && !r.publicado)) notFound();
-  const x = await envioDe(p.id, r.id), estado = estadoReto(r);
+  const estado = estadoReto(r);
+  const [x, presente, otros] = await Promise.all([
+    envioDe(p.id, r.id), r.momento === "fuera" || una<{ si: number }>("SELECT 1 si FROM participaciones WHERE persona_id = ? AND evento_id = ?", p.id, r.evento_id), muro(p.id, { reto: r.id }),
+  ]);
   if (r.borrado && !x) notFound();
-  const presente = r.momento === "fuera" || await una("SELECT 1 FROM participaciones WHERE persona_id = ? AND evento_id = ?", p.id, r.evento_id);
   const libre = r.tipo === "foto" || r.tipo === "enlace";
-  const otros = await muro(p.id, { reto: r.id });
   return (
     <main className="pagina media">
       <section className="pila">

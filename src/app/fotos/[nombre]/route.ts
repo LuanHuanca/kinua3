@@ -19,5 +19,5 @@ export async function GET(_: Request, { params }: RouteContext<"/fotos/[nombre]"
     if (!p || !x || !(x.visible || x.persona_id === p.id || await puede(p, x.c, "organizar"))) return no();
   }
   const foto = await leerFoto(nombre);
-  return foto ? new Response(foto, { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=300" } }) : no();
+  return foto ? new Response(foto, { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=86400, immutable" } }) : no();
 }
