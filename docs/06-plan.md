@@ -12,6 +12,7 @@
 - **Perfil completo:** badge por foto, ocupación, ciudad y fecha de nacimiento.
 - **Diseño para laptop y teléfono**, tema claro y oscuro, menú de cuenta y QR flotante.
 - **Identidad de La Paz:** badges con dibujos, correos con la marca y 10 eventos publicados en Meetup (junio a diciembre de 2026). El horario de cada charla es aproximado.
+- **Podio** con los cinco primeros, por año o por mes; fotos en el swag y envío de fotos desde el muro.
 - **Datos de ejemplo** desde Equipo > Comunidades.
 - **Publicada** en Amplify.
 
