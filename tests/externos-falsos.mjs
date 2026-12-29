@@ -18,8 +18,8 @@ export async function correoFalso() {
         const l = resto.slice(0, i); resto = resto.slice(i + 2);
         if (datos) {
           if (l !== ".") { datos.push(l); continue; }
-          const corte = datos.indexOf(""), asunto = datos.find((x) => x.startsWith("Subject:")).match(/\?B\?(.*)\?=/)[1];
-          buzon.set(para, { asunto: Buffer.from(asunto, "base64").toString(), texto: Buffer.from(datos.slice(corte + 1).join(""), "base64").toString() });
+          const crudo = datos.join("\r\n"), parte = (t) => Buffer.from(crudo.split(`Content-Type: text/${t}`)[1].split("\r\n\r\n")[1].split("\r\n--")[0], "base64").toString(), asunto = datos.find((x) => x.startsWith("Subject:")).match(/\?B\?(.*)\?=/)[1];
+          buzon.set(para, { asunto: Buffer.from(asunto, "base64").toString(), texto: parte("plain"), html: parte("html") });
           datos = null; s.write("250 ok\r\n");
         } else if (l.startsWith("EHLO")) s.write("250-prueba\r\n250 AUTH PLAIN\r\n");
         else if (l.startsWith("AUTH")) s.write(Buffer.from(l.split(" ")[2], "base64").toString() === "\0kinua@prueba.test\0abcdefgh" ? "235 ok\r\n" : "535 no\r\n");

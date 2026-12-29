@@ -7,7 +7,9 @@ import { enviarCorreo, hayCorreo } from "./correo.ts";
 import { ejecutar, enNube, insertar, todas, tx, una } from "./db.ts";
 import { borrarFoto, guardarFoto } from "./fotos.ts";
 import { exigirSesion, guardarTramite, iniciarSesion, ip, origen, ponerVista, rutaInterna, terminarSesion, tramite } from "./sesion.ts";
-import { COLORES, GLIFOS } from "./tema.ts";
+import { cargarEjemplos } from "./ejemplos.ts";
+import { DEPARTAMENTOS, GRUPO } from "./grupo.ts";
+import { COLORES, esIcono } from "./tema.ts";
 import { Aviso, ahoraISO, codigo, MAX_ENTERO } from "./util.ts";
 
 export type Estado = { ok?: string; error?: string; enlace?: string } | null;
@@ -16,6 +18,12 @@ const num = (f: FormData, k: string) => { const n = Number(f.get(k)); return Num
 const obligatorio = (f: FormData, k: string, nombre: string, max = 200) => {
   const v = txt(f, k, max);
   if (!v) throw new Aviso(`Falta: ${nombre}.`);
+  return v;
+};
+/** Un departamento de la lista, o el que ya estaba guardado. */
+const lugar = (f: FormData, previo = "") => {
+  const v = txt(f, "ciudad", 60);
+  if (v && v !== previo && !(DEPARTAMENTOS as readonly string[]).includes(v)) throw new Aviso("Elige un departamento de la lista.");
   return v;
 };
 const fechas = (f: FormData, a: string, b: string) => {
@@ -42,9 +50,13 @@ const logro = (r: j.Resultado, t: string) =>
 
 const conVolver = (ruta: string, f: FormData) => `${ruta}?volver=${encodeURIComponent(rutaInterna(f.get("volver")))}`;
 async function mandarCodigo(correo: string) {
-  const k = await c.crearCodigo(correo);
-  await enviarCorreo(k.correo, `${k.codigo} es tu código de Kinua`,
-    `Tu código para entrar a Kinua es: ${k.codigo}\n\nVale 15 minutos. Escríbelo en la página donde lo pediste y no se lo des a nadie: el equipo nunca te lo va a pedir.\n\nSi no fuiste tú, ignora este correo.`);
+  const k = await c.crearCodigo(correo), quien = await una<{ nombre: string }>("SELECT nombre FROM personas WHERE correo = ?", k.correo);
+  const nombre = quien?.nombre.split(" ")[0];
+  await enviarCorreo(k.correo, {
+    asunto: `${k.codigo} es tu código · ${GRUPO.nombre}`, codigo: k.codigo, saludo: nombre ? `Hola, ${nombre}` : "¡Qué bueno que te sumes!",
+    parrafos: [nombre ? "Con este código entras a tu cuenta y eliges una contraseña nueva:" : `Con este código creas tu cuenta en Kinua, la web de ${GRUPO.nombre}:`, "Vale 15 minutos. Escríbelo en la página donde lo pediste y no se lo des a nadie: el equipo nunca te lo va a pedir."],
+    nota: "Si no fuiste tú, ignora este correo. Nadie puede entrar sin el código.",
+  }, await origen());
   await guardarTramite(k.token);
 }
 /** Crear cuenta y recuperar contraseña empiezan igual: así no se revela qué correos tienen cuenta. */
@@ -115,7 +127,7 @@ export async function guardarPerfil(_: Estado, f: FormData): Promise<Estado> {
     const archivo = f.get("foto");
     const nueva = archivo instanceof File && archivo.size ? (await guardarFoto(archivo, 400, true)).foto : null;
     await ejecutar("UPDATE personas SET nombre=?, ocupacion=?, ciudad=?, nacimiento=?, enlaces=?, publico=?, en_ranking=?, alias=?, foto=coalesce(?,foto) WHERE id=?",
-      nombre, txt(f, "ocupacion", 80), txt(f, "ciudad", 60), nacimiento, JSON.stringify(enlaces), f.get("publico") ? 1 : 0, f.get("ranking") ? 1 : 0, txt(f, "alias", 40), nueva, p.id);
+      nombre, txt(f, "ocupacion", 80), lugar(f, p.ciudad), nacimiento, JSON.stringify(enlaces), f.get("publico") ? 1 : 0, f.get("ranking") ? 1 : 0, txt(f, "alias", 40), nueva, p.id);
     if (nueva) await borrarFoto(p.foto);
     return logro({ nuevo: true, puntos: 0, badges: await tx(() => j.evaluarBadges(p.id)) }, "Perfil guardado.");
   });
@@ -320,7 +332,7 @@ export async function crearBadge(_: Estado, f: FormData): Promise<Estado> {
     const comunidad = num(f, "comunidad");
     await equipo(comunidad, "organizar");
     const icono = txt(f, "icono"), color = txt(f, "color");
-    if (!Object.hasOwn(GLIFOS, icono) || !(COLORES as string[]).includes(color)) throw new Aviso("Elige glifo y color.");
+    if (!esIcono(icono) || !(COLORES as string[]).includes(color)) throw new Aviso("Elige dibujo y color.");
     await ejecutar("INSERT INTO badges (clave,nombre,descripcion,icono,color,comunidad_id,hasta) VALUES (?,?,?,?,?,?,?)",
       `c${comunidad}-${codigo(8)}`, obligatorio(f, "nombre", "nombre", 30), obligatorio(f, "descripcion", "descripción", 120), icono, color, comunidad, plazo(f));
     return "Badge creado.";
@@ -416,7 +428,8 @@ export async function crearComunidad(_: Estado, f: FormData): Promise<Estado> {
   return hacer(async () => {
     const p = await admin();
     const nombre = obligatorio(f, "nombre", "nombre", 80);
-    const ciudad = obligatorio(f, "ciudad", "ciudad", 60);
+    const ciudad = lugar(f);
+    if (!ciudad) throw new Aviso("Falta: departamento.");
     await tx(async () => {
       const ya = await una<{ borrado_en: string | null }>("SELECT borrado_en FROM comunidades WHERE nombre = ?", nombre);
       if (ya) throw new Aviso(ya.borrado_en ? "Ya existe una comunidad con ese nombre en la papelera. Restáurala." : "Ya existe una comunidad con ese nombre.");
@@ -448,6 +461,15 @@ export async function enlaceDeAcceso(_: Estado, f: FormData): Promise<Estado> {
     if (!await una("SELECT 1 FROM personas WHERE id = ?", id)) throw new Aviso("Esa persona no existe.");
     await c.anotar(p.id, "enlace de acceso", `persona ${id}`);
     return { ok: "Envíaselo solo a esa persona. Vale 48 horas y se usa una vez.", enlace: `${await origen()}/acceso/${await c.crearAcceso(id)}` };
+  });
+}
+export async function ponerEjemplos(_: Estado): Promise<Estado> {
+  return hacer(async () => {
+    const p = await admin();
+    await cargarEjemplos();
+    await c.anotar(p.id, "ejemplos", `cargados ${ahoraISO()}`);
+    revalidatePath("/", "layout");
+    return "Listo: ya hay personas, retos, muro y ranking de ejemplo.";
   });
 }
 export async function borrarEjemplos(_: Estado, f: FormData): Promise<Estado> {

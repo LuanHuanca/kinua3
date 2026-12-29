@@ -12,7 +12,8 @@ try {
   const ana = nuevo();
   assert.match((await pedir(ana, "sin-arroba")).msg, /Revisa el correo/);
   await pedir(ana, "Ana@cuentas.test");
-  assert.match(correo.buzon.get("ana@cuentas.test").asunto, /^\d{6} es tu código de Kinua$/);
+  assert.match(correo.buzon.get("ana@cuentas.test").asunto, /^\d{6} es tu código · AWS User Group La Paz$/);
+  { const m = correo.buzon.get("ana@cuentas.test"); for (const t of [m.texto, m.html]) { assert.ok(t.includes(correo.codigo("ana@cuentas.test"))); assert.match(t, /AWS User Group La Paz/); } assert.match(m.html, /marca\/correo\.png/); }
   assert.equal(await persona("ana@cuentas.test"), undefined, "sin código no hay cuenta");
   assert.ok(!(await ana.html("/codigo")).includes('name="clave"'));
   const bueno = correo.codigo("ana@cuentas.test"), malo = bueno === "000000" ? "111111" : "000000";
@@ -46,6 +47,7 @@ try {
   // Recuperar
   const r = nuevo(), existe = await pedir(r, "ana@cuentas.test", "/recuperar"), noExiste = await pedir(nuevo(), "nadie@cuentas.test", "/recuperar");
   assert.equal(existe.r.headers.get("location"), noExiste.r.headers.get("location"), "no se revela quién tiene cuenta");
+  assert.match(correo.buzon.get("ana@cuentas.test").html, /Hola, Ana</, "saluda por su nombre");
   await r.hacer("/codigo", "Confirmar", { codigo: correo.codigo("ana@cuentas.test") });
   assert.equal((await r.hacer("/codigo", "Guardar y entrar", { clave: "clave-nueva-2" })).r.status, 303);
   await r.html("/perfil");
