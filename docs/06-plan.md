@@ -10,6 +10,9 @@
 - **Vista de usuario** para quien administra.
 - **Cuentas:** correo verificado con código, recuperación propia y entrada con Google.
 - **Perfil completo:** badge por foto, ocupación, ciudad y fecha de nacimiento.
+- **Diseño para laptop y teléfono**, tema claro y oscuro, menú de cuenta y QR flotante.
+- **Identidad de La Paz:** badges con dibujos, correos con la marca y 10 eventos publicados en Meetup (junio a diciembre de 2026). El horario de cada charla es aproximado.
+- **Datos de ejemplo** desde Equipo > Comunidades.
 - **Publicada** en Amplify.
 
 ## Siguiente
@@ -20,7 +23,8 @@
 | B. Dominio | Dirección propia para los QR | Comprar el dominio |
 | C. Meetup | Traer listas de eventos pasados | Una lista exportada |
 | D. Avisos | Avisar por correo de retos aprobados | Dominio propio y Amazon SES |
-| E. Mejoras | QR que cambia, unir cuentas duplicadas y corregir check-ins | Lo aprendido en el primer evento |
+| E. Kit para otros grupos | Nombre, logo, colores y dibujos configurables | Que La Paz la use en un evento real |
+| F. Mejoras | QR que cambia, unir cuentas duplicadas y corregir check-ins | Lo aprendido en el primer evento |
 
 **No usarla en un evento grande antes de la fase A.**
 

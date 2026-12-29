@@ -75,7 +75,7 @@ FASE 5 · CIERRE (pídeme que vuelva a administración)
 26. Despublica "PRUEBA Evento editado" y comprueba que ya no sale en /eventos.
 27. En /equipo/badges, edita "PRUEBA Badge" con fecha límite de ayer: debe decir "terminó". Bórralo.
 28. Borra "PRUEBA Sticker" y el reto "PRUEBA Código". En /equipo/papelera deben aparecer los tres. Restaura el sticker y comprueba que vuelve a /equipo/swag.
-29. En /equipo toca "Ver como usuario": el menú del equipo debe desaparecer. Toca "Volver a Equipo".
+29. En el menú de tres líneas toca "Ver como usuario": el acceso al equipo debe desaparecer. En el mismo menú toca "Volver a Equipo". Prueba ahí los temas Claro y Oscuro.
 30. Mira /, /eventos, /muro y /equipo con la ventana estrecha, como un teléfono: nada debe cortarse ni quedar tapado.
 
 31. Al final, en /equipo/comunidades, borra "PRUEBA Claude" y comprueba que ya no sale en /ranking ni en /swag.
